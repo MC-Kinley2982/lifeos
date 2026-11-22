@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Keyboard, PartyPopper, RotateCcw, X } from 'lucide-react';
 import type { ID, VocabDirection } from '../../domain/types';
-import { isAnswerCorrect } from '../../services/vocab/leitner';
+import { isAnswerCorrect, isDueIn, isNewCard } from '../../services/vocab/leitner';
 import { useToday } from '../../store/hooks';
 import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../ui/Button';
@@ -24,7 +24,7 @@ const pickDir = (direction: VocabDirection): QueueItem['dir'] => (direction === 
  * Nicht Gewusstes kommt am Ende der Einheit noch einmal. Tastatur: Leertaste/Enter = aufdecken,
  * 1 bzw. ← = nicht gewusst, 2 bzw. → = gewusst.
  */
-export function StudySession({ cardIds, title, onClose }: { cardIds: ID[]; title: string; onClose: () => void }) {
+export function StudySession({ cardIds, title, mode = 'due', onClose }: { cardIds: ID[]; title: string; mode?: 'due' | 'all'; onClose: () => void }) {
   const today = useToday();
   const cards = useAppStore((s) => s.vocabCards);
   const decks = useAppStore((s) => s.vocabDecks);
@@ -64,7 +64,9 @@ export function StudySession({ cardIds, title, onClose }: { cardIds: ID[]; title
   const grade = (correct: boolean) => {
     if (!item || !card) return next();
     if (!item.retry) {
-      reviewVocabCard(card.id, correct, today);
+      // "Alle lernen": Was noch gar nicht fällig ist, wird nur geübt (Richtig ändert den Lernstand nicht).
+      const practice = mode === 'all' && !!deck && !isNewCard(card) && !isDueIn(deck, card, today);
+      reviewVocabCard(card.id, correct, today, practice);
       setScore((s) => ({ correct: s.correct + (correct ? 1 : 0), wrong: s.wrong + (correct ? 0 : 1) }));
     }
     if (!correct) setQueue((q) => [...q, { ...item, retry: true }]);
@@ -164,7 +166,7 @@ export function StudySession({ cardIds, title, onClose }: { cardIds: ID[]; title
           </span>
           <p className="text-lg font-semibold">Geschafft!</p>
           <p className="mt-1 text-sm text-ink-muted">
-            {score.correct} gewusst · {score.wrong} noch nicht – die kommen morgen wieder dran.
+            {score.correct} gewusst · {score.wrong} noch nicht{mode === 'all' ? '.' : ' – die kommen morgen wieder dran.'}
           </p>
         </div>
       ) : card ? (

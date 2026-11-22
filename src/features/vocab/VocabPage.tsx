@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { BookA, ChevronLeft, Copy, GraduationCap, Languages, Pencil, Plus, Search, Settings2, Sparkles, Upload } from 'lucide-react';
+import { BookA, ChevronLeft, Copy, GraduationCap, Languages, Pencil, Plus, Search, Settings2, Shuffle, Sparkles, Upload } from 'lucide-react';
 import { hrefFor, navigate, PATHS } from '../../app/router';
-import type { ID, VocabCard, VocabDeck } from '../../domain/types';
-import { boxCount, deckStats, dueLabel, exportVocabList, intervalOf, intervalLabel, isDue, sessionCards, type DeckStats } from '../../services/vocab/leitner';
+import { formatDateMedium } from '../../domain/time';
+import type { DateKey, ID, VocabCard, VocabDeck } from '../../domain/types';
+import { allStudyCards, boxCount, deckPhase, deckStats, dueLabel, exportVocabList, intervalOf, intervalLabel, isDueIn, lastStudyDay, sessionCards, studyDaysLeft, type DeckStats } from '../../services/vocab/leitner';
 import { useToday } from '../../store/hooks';
 import { useAppStore } from '../../store/useAppStore';
 import { Button, IconButton } from '../../ui/Button';
@@ -38,7 +39,7 @@ function Overview({ autoStart }: { autoStart: boolean }) {
   const vocab = useAppStore((s) => s.settings.vocab);
   const [form, setForm] = useState<{ subjectId?: ID } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [session, setSession] = useState<ID[] | null>(null);
+  const [session, setSession] = useState<{ ids: ID[]; mode: 'due' | 'all' } | null>(null);
 
   const stats = useMemo(() => new Map(decks.map((d) => [d.id, deckStats(d, cards, vocab, today)])), [decks, cards, vocab, today]);
   const todo = useMemo(() => sessionCards(decks, cards, today, vocab.sessionLimit), [decks, cards, today, vocab.sessionLimit]);
@@ -52,7 +53,7 @@ function Overview({ autoStart }: { autoStart: boolean }) {
     if (!autoStart || started.current) return;
     started.current = true;
     navigate(PATHS.vocab());
-    if (todo.length) setSession(todo.map((c) => c.id));
+    if (todo.length) setSession({ ids: todo.map((c) => c.id), mode: 'due' });
   }, [autoStart, todo]);
 
   return (
@@ -95,7 +96,7 @@ function Overview({ autoStart }: { autoStart: boolean }) {
           {todo.length > 0 && (
             <button
               type="button"
-              onClick={() => setSession(todo.map((c) => c.id))}
+              onClick={() => setSession({ ids: todo.map((c) => c.id), mode: 'due' })}
               className="group flex w-full items-center gap-4 rounded-3xl bg-gradient-to-br from-violet-500 via-violet-600 to-indigo-600 p-4 text-left shadow-xl shadow-violet-950/40 transition-transform active:scale-[0.99] sm:p-5"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15">
@@ -109,9 +110,14 @@ function Overview({ autoStart }: { autoStart: boolean }) {
               </span>
             </button>
           )}
+          {cards.length > 0 && (
+            <Button variant="secondary" icon={Shuffle} block onClick={() => setSession({ ids: allStudyCards(decks, cards).map((c) => c.id), mode: 'all' })}>
+              Alle lernen · {cards.length} {cards.length === 1 ? 'Karte' : 'Karten'} aus allen Decks
+            </Button>
+          )}
           <div className="grid gap-3 sm:grid-cols-2">
             {decks.map((d) => (
-              <DeckTile key={d.id} deck={d} stats={stats.get(d.id)!} boxes={boxCount(vocab)} />
+              <DeckTile key={d.id} deck={d} stats={stats.get(d.id)!} boxes={boxCount(vocab)} today={today} />
             ))}
           </div>
           {languageSubjects.length > 0 && (
@@ -128,12 +134,24 @@ function Overview({ autoStart }: { autoStart: boolean }) {
 
       {form && <DeckForm subjectId={form.subjectId} onClose={() => setForm(null)} onCreated={(id) => navigate(PATHS.vocab(id))} />}
       {settingsOpen && <VocabSettingsSheet onClose={() => setSettingsOpen(false)} />}
-      {session && <StudySession cardIds={session} title="Vokabeln lernen" onClose={() => setSession(null)} />}
+      {session && <StudySession cardIds={session.ids} mode={session.mode} title={session.mode === 'all' ? 'Alle Vokabeln' : 'Vokabeln lernen'} onClose={() => setSession(null)} />}
     </div>
   );
 }
 
-function DeckTile({ deck, stats, boxes }: { deck: VocabDeck; stats: DeckStats; boxes: number }) {
+/** "Mi, 25. Nov." → kurzes Datum mit Wochentag */
+const dayText = (key: DateKey) => formatDateMedium(key);
+
+/** Zustand der Deadline eines Decks als kurzer Text (leer ohne Deadline). */
+function deadlineText(deck: VocabDeck, today: DateKey): string {
+  const phase = deckPhase(deck, today);
+  if (phase === 'open' || !deck.deadline) return '';
+  if (phase === 'finished') return `Test ${dayText(deck.deadline)} vorbei – wiederholen mit „Alle lernen“`;
+  const left = studyDaysLeft(deck, today)!;
+  return left === 1 ? `Letzter Lerntag vor dem Test (${dayText(deck.deadline)}) – heute kommen alle Karten dran` : `Test ${dayText(deck.deadline)} · noch ${left} Lerntage`;
+}
+
+function DeckTile({ deck, stats, boxes, today }: { deck: VocabDeck; stats: DeckStats; boxes: number; today: DateKey }) {
   const color = useDeckColor(deck);
   const subject = useAppStore((s) => s.subjects.find((x) => x.id === deck.subjectId));
   const open = stats.due + stats.fresh;
@@ -156,6 +174,7 @@ function DeckTile({ deck, stats, boxes }: { deck: VocabDeck; stats: DeckStats; b
       <p className="mt-2 text-[11px] text-ink-muted tabular">
         {stats.total} Karten · {stats.due} fällig · {stats.fresh} neu heute · {stats.learned} sicher
       </p>
+      {deadlineText(deck, today) && <p className="mt-1 text-[11px] text-amber-200/90">{deadlineText(deck, today)}</p>}
     </a>
   );
 }
@@ -183,7 +202,7 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
   const color = useDeckColor(deck);
   const [sheet, setSheet] = useState<'edit' | 'import' | null>(null);
   const [editing, setEditing] = useState<VocabCard | null>(null);
-  const [session, setSession] = useState<ID[] | null>(null);
+  const [session, setSession] = useState<{ ids: ID[]; mode: 'due' | 'all' } | null>(null);
   const [query, setQuery] = useState('');
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
@@ -203,7 +222,7 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
     if (!autoStart || started.current || !deck) return;
     started.current = true;
     navigate(PATHS.vocab(deck.id));
-    if (todo.length) setSession(todo.map((c) => c.id));
+    if (todo.length) setSession({ ids: todo.map((c) => c.id), mode: 'due' });
   }, [autoStart, deck, todo]);
 
   if (!deck || !stats) {
@@ -248,12 +267,24 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
             <Button variant="secondary" icon={Upload} onClick={() => setSheet('import')}>
               Liste einfügen
             </Button>
-            <Button variant="primary" icon={Sparkles} disabled={todo.length === 0} onClick={() => setSession(todo.map((c) => c.id))}>
+            <Button variant="secondary" icon={Shuffle} disabled={cards.length === 0} onClick={() => setSession({ ids: allStudyCards([deck], allCards).map((c) => c.id), mode: 'all' })}>
+              Alle lernen{cards.length ? ` (${cards.length})` : ''}
+            </Button>
+            <Button variant="primary" icon={Sparkles} disabled={todo.length === 0} onClick={() => setSession({ ids: todo.map((c) => c.id), mode: 'due' })}>
               Lernen{todo.length ? ` (${todo.length})` : ''}
             </Button>
           </>
         }
       />
+
+      {deadlineText(deck, today) && (
+        <p className="mb-4 rounded-2xl border border-amber-300/20 bg-amber-400/[0.06] px-4 py-2.5 text-sm text-amber-100" role="status">
+          {deadlineText(deck, today)}
+          {deckPhase(deck, today) === 'countdown' && lastStudyDay(deck) && (
+            <span className="text-amber-100/70"> · bis {dayText(lastStudyDay(deck)!)} abends soll alles sitzen</span>
+          )}
+        </p>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
         <div className="space-y-5">
@@ -313,8 +344,8 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
                       <span className="truncate">{c.front}</span>
                       <span className="truncate text-ink-muted">{c.back}</span>
                     </span>
-                    <span className={cn('shrink-0 text-[11px] tabular', isDue(c, today) ? 'text-violet-200' : 'text-ink-faint')}>
-                      {c.due ? `Box ${c.box} · ${dueLabel(c, today)}` : 'neu'}
+                    <span className={cn('shrink-0 text-[11px] tabular', isDueIn(deck, c, today) ? 'text-violet-200' : 'text-ink-faint')}>
+                      {c.due ? `Box ${c.box} · ${dueLabel(c, today, deck)}` : 'neu'}
                     </span>
                   </button>
                 ))}
@@ -350,7 +381,7 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
       {sheet === 'edit' && <DeckForm deck={deck} onClose={() => setSheet(null)} />}
       {sheet === 'import' && <ImportSheet deck={deck} onClose={() => setSheet(null)} />}
       {editing && <CardForm card={editing} deck={deck} onClose={() => setEditing(null)} />}
-      {session && <StudySession cardIds={session} title={deck.name} onClose={() => setSession(null)} />}
+      {session && <StudySession cardIds={session.ids} mode={session.mode} title={deck.name} onClose={() => setSession(null)} />}
     </div>
   );
 }

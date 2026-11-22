@@ -42,10 +42,10 @@ export const createVocabSlice: SliceCreator<VocabSlice> = (set, get) => ({
   updateVocabCard: (id, patch) => set((s) => ({ vocabCards: patchEntity(s.vocabCards, id, patch) })),
   removeVocabCard: (id) => set((s) => ({ vocabCards: removeById(s.vocabCards, id) })),
 
-  reviewVocabCard: (id, correct, today) => {
+  reviewVocabCard: (id, correct, today, practice = false) => {
     const settings = get().settings.vocab;
     const ts = nowIso();
-    set((s) => ({ vocabCards: s.vocabCards.map((c) => (c.id === id ? reviewCard(c, correct, settings, today, ts) : c)) }));
+    set((s) => ({ vocabCards: s.vocabCards.map((c) => (c.id === id ? reviewCard(c, correct, settings, today, ts, practice) : c)) }));
   },
   resetVocabCard: (id) =>
     set((s) => ({

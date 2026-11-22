@@ -7,7 +7,7 @@ import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { ColorPicker, DeleteButton, Segmented } from '../../ui/controls';
-import { Field, NumberInput, Select, TextArea, TextInput } from '../../ui/fields';
+import { DateInput, Field, NumberInput, Select, TextArea, TextInput } from '../../ui/fields';
 import { Sheet } from '../../ui/Sheet';
 import { toast } from '../../ui/toast';
 
@@ -124,6 +124,19 @@ export function DeckForm({ deck, subjectId, onClose, onCreated }: { deck?: Vocab
         </div>
         <Field label="Neue Karten pro Tag" hint="0 = alle neuen Karten auf einmal. So bleibt das tägliche Pensum überschaubar.">
           <NumberInput className="w-36" value={draft.newPerDay} min={0} max={200} suffix="pro Tag" onChange={(v) => set('newPerDay', Math.max(0, Math.min(200, Math.round(v))))} />
+        </Field>
+        <Field
+          label="Test / Deadline (optional)"
+          hint="Tag des Tests. Gelernt sein soll alles bis zum Abend davor: Bis dahin wird so verteilt, dass nichts erst am Testtag fällig wird – am Tag davor kommen alle Karten dran. Leer lassen = ganz normal nach Boxen."
+        >
+          <div className="flex items-center gap-2">
+            <DateInput className="w-44" value={draft.deadline ?? ''} onChange={(v) => set('deadline', v || undefined)} />
+            {draft.deadline && (
+              <Button type="button" variant="ghost" size="sm" onClick={() => set('deadline', undefined)}>
+                Entfernen
+              </Button>
+            )}
+          </div>
         </Field>
         <button type="submit" className="hidden" />
       </form>

@@ -684,6 +684,12 @@ export interface VocabDeck {
   newPerDay: number;
   /** Optional: eigene Farbe, wenn kein Fach zugeordnet ist. */
   color?: string;
+  /**
+   * Optional: Tag des Tests bzw. die Deadline. Gelernt sein soll alles bis zum Abend davor: Bis dahin wird der Stoff
+   * so verteilt, dass nichts erst am Testtag fällig wird, am Tag davor kommen alle Karten dran. Nach dem letzten
+   * Lerntag erinnert das Deck nicht mehr von selbst – wiederholt wird dann mit "Alle lernen".
+   */
+  deadline?: DateKey;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }

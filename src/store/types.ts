@@ -223,7 +223,8 @@ export interface VocabActions {
   updateVocabCard(id: ID, patch: Partial<VocabCardInput>): void;
   removeVocabCard(id: ID): void;
   /** Abfrage-Ergebnis (gewusst / nicht gewusst) – setzt Box und nächste Fälligkeit. */
-  reviewVocabCard(id: ID, correct: boolean, today: DateKey): void;
+  /** `practice`: Übungsabfrage einer noch nicht fälligen Karte – Richtig ändert den Lernstand nicht. */
+  reviewVocabCard(id: ID, correct: boolean, today: DateKey, practice?: boolean): void;
   /** Lernstand einer Karte zurücksetzen (wieder neu). */
   resetVocabCard(id: ID): void;
 }

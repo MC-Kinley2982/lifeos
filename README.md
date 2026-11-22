@@ -66,6 +66,12 @@ npm run preview    # Produktions-Build lokal ansehen
   nicht gewusst → zurück in Box 1 und am Ende der Einheit noch einmal. Abfrage in beide Richtungen oder gemischt,
   Aufdecken oder Antwort tippen (tolerant bei Groß-/Kleinschreibung, Satzzeichen, Betonungszeichen und ё/е).
   „Heute“ zeigt fällige Vokabeln mit Direktstart. Synchronisiert als Sammlungen `vocabDecks` und `vocabCards`.
+  **Alle lernen** (je Deck und für alle Decks): jede Karte gemischt auf einmal, ohne Tageslimit und Boxen – Richtig bei
+  einer noch nicht fälligen Karte ändert den Lernstand nicht (Üben soll nicht „sicherer“ machen), Falsch wirkt normal.
+  **Test/Deadline** am Deck (optional): Gelernt sein soll alles bis zum Abend vor dem Test. Bis dahin wird nichts erst
+  danach fällig (Abstände werden auf den letzten Lerntag gekappt), neue Karten werden so verteilt, dass alle rechtzeitig
+  drankommen, am letzten Lerntag kommen alle Karten dran. Nach der Deadline fragt das Deck nicht mehr von selbst ab –
+  wiederholt wird dann mit „Alle lernen“.
 - **Rückblick** (Wochenstatistik): Erledigtes (Aufgaben, To-dos, Hausaufgaben), geschaffte Zeit, freie Zeit,
   Zielfortschritt, Zeit pro Tag (fest · geplant · frei, auch als Tabelle) und die letzten 8 Wochen im Vergleich.
 - **Google Kalender (optional):** Google-Termine lesen (blockieren Zeit) und – nur auf Wunsch – Termine,
