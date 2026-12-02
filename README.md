@@ -72,6 +72,9 @@ npm run preview    # Produktions-Build lokal ansehen
   danach fällig (Abstände werden auf den letzten Lerntag gekappt), neue Karten werden so verteilt, dass alle rechtzeitig
   drankommen, am letzten Lerntag kommen alle Karten dran. Nach der Deadline fragt das Deck nicht mehr von selbst ab –
   wiederholt wird dann mit „Alle lernen“.
+  **Am Handy:** Lernen läuft im Vollbild; bei offener Tastatur passt es sich in den sichtbaren Bereich darüber ein
+  (`ui/viewport.ts`), die Vokabel bleibt oben sichtbar, die Tastatur bleibt von Karte zu Karte offen und nur das X
+  beendet die Einheit. „Antwort tippen“ merkt sich das Gerät.
 - **Rückblick** (Wochenstatistik): Erledigtes (Aufgaben, To-dos, Hausaufgaben), geschaffte Zeit, freie Zeit,
   Zielfortschritt, Zeit pro Tag (fest · geplant · frei, auch als Tabelle) und die letzten 8 Wochen im Vergleich.
 - **Google Kalender (optional):** Google-Termine lesen (blockieren Zeit) und – nur auf Wunsch – Termine,

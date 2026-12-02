@@ -207,6 +207,7 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
   const [front, setFront] = useState('');
   const [back, setBack] = useState('');
   const frontRef = useRef<HTMLInputElement>(null);
+  const backRef = useRef<HTMLInputElement>(null);
 
   const cards = useMemo(() => allCards.filter((c) => c.deckId === deckId), [allCards, deckId]);
   const stats = useMemo(() => (deck ? deckStats(deck, allCards, vocab, today) : null), [deck, allCards, vocab, today]);
@@ -300,6 +301,13 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
                 ref={frontRef}
                 value={front}
                 onChange={(e) => setFront(e.target.value)}
+                // "Weiter" auf der Handy-Tastatur: ins zweite Feld springen (der gesperrte Knopf würde Enter sonst schlucken).
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && !back.trim()) {
+                    e.preventDefault();
+                    backRef.current?.focus();
+                  }
+                }}
                 placeholder={deck.frontLabel}
                 aria-label={deck.frontLabel}
                 autoComplete="off"
@@ -307,6 +315,7 @@ function DeckDetail({ deckId, autoStart }: { deckId: ID; autoStart: boolean }) {
                 className="h-11 rounded-xl border border-line bg-surface px-3 text-base focus:border-violet-400/60 focus:outline-none"
               />
               <input
+                ref={backRef}
                 value={back}
                 onChange={(e) => setBack(e.target.value)}
                 placeholder={deck.backLabel}
