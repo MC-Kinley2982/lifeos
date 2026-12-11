@@ -277,6 +277,8 @@ export interface SchoolSettings {
   learnHomeworkTime: boolean;
   /** Nach dem Erledigen fragen, wie lange es gedauert hat. */
   askActualHomeworkTime: boolean;
+  /** Hausaufgaben, deren Deadline vorbei ist, ab dem nächsten Tag automatisch als erledigt führen. */
+  autoCompleteHomework: boolean;
   /** Gleitender Durchschnitt über so viele der letzten Hausaufgaben eines Fachs … */
   homeworkLearnSamples: number;
   /** … sobald mindestens so viele Werte vorliegen. */
@@ -618,6 +620,13 @@ export interface Homework {
   /** Tatsächlich gebrauchte Zeit (optional, nach dem Erledigen) – daraus lernt LifeOS die Zeit pro Fach. */
   actualMinutes?: number;
   completedAt?: ISODateTime;
+  /**
+   * Von LifeOS automatisch als erledigt markiert, weil die Deadline vorbei war – nicht von dir abgehakt.
+   * Zählt weder für die gelernte Hausaufgabenzeit noch als "erledigt" im Rückblick.
+   */
+  autoCompleted?: boolean;
+  /** Von dir wieder geöffnet, obwohl die Deadline vorbei ist: LifeOS hakt sie nicht noch einmal automatisch ab. */
+  keepOpen?: boolean;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }

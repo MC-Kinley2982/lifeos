@@ -78,6 +78,9 @@ export function HomeworkForm({ homework, defaults, onClose }: HomeworkFormProps)
       updateHomework(homework.id, {
         ...patch,
         completedAt: draft.status === 'done' ? (homework.completedAt ?? nowIso()) : undefined,
+        // Selbst auf "erledigt" gesetzt → echt erledigt; selbst wieder geöffnet → nicht erneut automatisch abhaken.
+        autoCompleted: draft.status === 'done' && homework.status === 'done' ? homework.autoCompleted : undefined,
+        keepOpen: draft.status !== 'done' && draft.deadline.date < todayKey() ? true : undefined,
       });
       if (replanNeeded) toast(planSummary(replanSchool({ homeworkIds: [homework.id] })));
       else toast('Hausaufgabe gespeichert');

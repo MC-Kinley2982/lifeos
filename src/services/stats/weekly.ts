@@ -73,7 +73,7 @@ export function weekStats(data: StatsData, weekStart: DateKey, now: Date, opts: 
 
   const doneTasks = data.tasks.filter((t) => t.status === 'done' && inWeek(dayOf(t.completedAt)));
   const todos = data.todos.filter((t) => t.completed && inWeek(dayOf(t.completedAt)));
-  const homework = data.homework.filter((h) => h.status === 'done' && inWeek(dayOf(h.completedAt)));
+  const homework = data.homework.filter((h) => h.status === 'done' && !h.autoCompleted && inWeek(dayOf(h.completedAt)));
   const sessions = data.exams.flatMap((e) => e.studySessions).filter((s) => s.done && inWeek(s.date));
   const goalLogMin = data.goals.flatMap((g) => g.log).filter((l) => inWeek(l.date)).reduce((s, l) => s + l.minutes, 0);
 

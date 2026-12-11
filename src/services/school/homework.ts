@@ -20,7 +20,7 @@ export function learnedHomeworkMinutes(data: PlannerData, subjectId: ID): Learne
   const s = data.settings.school;
   if (!s.learnHomeworkTime) return null;
   const recent = data.homework
-    .filter((h) => h.subjectId === subjectId && h.status === 'done' && (h.actualMinutes ?? 0) > 0)
+    .filter((h) => h.subjectId === subjectId && h.status === 'done' && !h.autoCompleted && (h.actualMinutes ?? 0) > 0)
     .sort((a, b) => (b.completedAt ?? b.updatedAt).localeCompare(a.completedAt ?? a.updatedAt))
     .slice(0, Math.max(1, s.homeworkLearnSamples));
   if (recent.length === 0 || recent.length < Math.max(1, s.homeworkLearnMinSamples)) return null;
@@ -94,6 +94,42 @@ export function upcomingMinutes(blocks: SchoolBlock[], now: Date): number {
   return blocks.filter((b) => !b.done && isBlockUpcoming(b, now)).reduce((sum, b) => sum + b.durationMin, 0);
 }
 
+/**
+ * Deadline-Tag ist vorbei und die Hausaufgabe wurde nicht abgehakt: ab dem nächsten Tag gilt sie als erledigt
+ * (sofern nicht ausgeschaltet und nicht von dir wieder geöffnet). Gilt auch schon, bevor die automatische
+ * Markierung gespeichert ist – so planen und zählen alle Stellen gleich.
+ */
+export function isHomeworkExpired(hw: Homework, today: DateKey, autoComplete = true): boolean {
+  return autoComplete && hw.status !== 'done' && !hw.keepOpen && hw.deadline.date < today;
+}
+
+/** Erledigt (abgehakt oder automatisch) – es wird nichts mehr dafür geplant. */
+export function isHomeworkClosed(hw: Homework, today: DateKey, autoComplete = true): boolean {
+  return hw.status === 'done' || isHomeworkExpired(hw, today, autoComplete);
+}
+
+/**
+ * Hakt alle abgelaufenen Hausaufgaben automatisch ab. Gibt dieselbe Liste zurück, wenn nichts zu tun ist.
+ * Setzt bewusst weder `actualMinutes` (zählt nicht als gelernte Zeit) noch etwas im Rückblick;
+ * noch offene Blöcke ab heute werden freigegeben.
+ */
+export function autoCompleteHomework(list: Homework[], today: DateKey, now: Date): Homework[] {
+  if (!list.some((h) => isHomeworkExpired(h, today))) return list;
+  const ts = now.toISOString();
+  return list.map((h) =>
+    isHomeworkExpired(h, today)
+      ? {
+          ...h,
+          status: 'done' as const,
+          autoCompleted: true,
+          completedAt: ts,
+          plannedBlocks: h.plannedBlocks.filter((b) => b.done || b.date < today),
+          updatedAt: ts,
+        }
+      : h,
+  );
+}
+
 /** Noch nicht eingeplante Restzeit einer Hausaufgabe. */
 export function homeworkRemainingMinutes(hw: Homework, now: Date): number {
   if (hw.status === 'done') return 0;
@@ -111,9 +147,10 @@ export function isHomeworkOverdue(hw: Homework, now: Date): boolean {
 }
 
 /** Offene Hausaufgaben, nach Deadline sortiert. */
-export function openHomework(data: PlannerData): Homework[] {
+export function openHomework(data: PlannerData, today?: DateKey): Homework[] {
+  const auto = data.settings.school.autoCompleteHomework;
   return data.homework
-    .filter((h) => h.status !== 'done')
+    .filter((h) => h.status !== 'done' && !(today && isHomeworkExpired(h, today, auto)))
     .sort((a, b) => {
       const da = deadlineMoment(a.deadline);
       const db = deadlineMoment(b.deadline);

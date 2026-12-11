@@ -83,6 +83,7 @@ export function clearFreeTarget(date: DateKey): void {
 
 /**
  * Hält den Plan aktuell: beim Start, beim Zurückkehren in die App und alle 10 Minuten
+ * 0. Hausaufgaben mit vorbeigegangener Deadline automatisch als erledigt führen,
  * 1. verpasste wiederkehrende To-dos auf ihr letztes fälliges Vorkommen setzen,
  * 2. überlastete Tage entlasten (Mindest-Freizeit, Planungsanteil, keine Doppelungen),
  * 3. verpasste Schulblöcke entfernen und offene Restzeit neu einplanen.
@@ -95,6 +96,7 @@ export function usePlanMaintenance(ready: boolean): void {
       const s = useAppStore.getState();
       if (!s.settings.onboardingDone) return;
       s.rollRepeatingTodos(toDateKey(new Date()));
+      s.autoCompleteHomework(toDateKey(new Date()));
       const moved = rebalanceNow().moved;
       if (moved.length) toast(`Plan angepasst: ${moved.length} ${moved.length === 1 ? 'Eintrag' : 'Einträge'} verschoben, damit genug Freizeit bleibt`, 'info');
       if (s.settings.school.enabled) replanSchool();

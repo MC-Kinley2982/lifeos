@@ -22,16 +22,16 @@ export function useDeckColor(deck: VocabDeck | undefined): string {
   return useAppStore((s) => s.subjects.find((x) => x.id === deck?.subjectId)?.color ?? deck?.color ?? DEFAULT_COLOR);
 }
 
-/** Vokabeln: #/vokabeln (Übersicht), #/vokabeln/lernen (alles Fällige), #/vokabeln/<deck>(/lernen). */
+/** Vokabeln: #/vokabeln (Übersicht), #/vokabeln/lernen (alles Fällige), #/vokabeln/alle (alle Karten üben), #/vokabeln/<deck>(/lernen). */
 export function VocabPage({ params }: { params: string[] }) {
   const [first, second] = params;
-  if (first && first !== 'lernen') return <DeckDetail key={first} deckId={first} autoStart={second === 'lernen'} />;
-  return <Overview autoStart={first === 'lernen'} />;
+  if (first && first !== 'lernen' && first !== 'alle') return <DeckDetail key={first} deckId={first} autoStart={second === 'lernen'} />;
+  return <Overview autoStart={first === 'lernen' ? 'due' : first === 'alle' ? 'all' : null} />;
 }
 
 // ─── Übersicht ───────────────────────────────────────────────
 
-function Overview({ autoStart }: { autoStart: boolean }) {
+function Overview({ autoStart }: { autoStart: 'due' | 'all' | null }) {
   const today = useToday();
   const decks = useAppStore((s) => s.vocabDecks);
   const cards = useAppStore((s) => s.vocabCards);
@@ -53,8 +53,10 @@ function Overview({ autoStart }: { autoStart: boolean }) {
     if (!autoStart || started.current) return;
     started.current = true;
     navigate(PATHS.vocab());
-    if (todo.length) setSession({ ids: todo.map((c) => c.id), mode: 'due' });
-  }, [autoStart, todo]);
+    if (autoStart === 'all') {
+      if (cards.length) setSession({ ids: allStudyCards(decks, cards).map((c) => c.id), mode: 'all' });
+    } else if (todo.length) setSession({ ids: todo.map((c) => c.id), mode: 'due' });
+  }, [autoStart, todo, cards, decks]);
 
   return (
     <div className="animate-fade-in">

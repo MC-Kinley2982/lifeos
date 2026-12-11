@@ -14,7 +14,7 @@ import {
 } from '../planner/placement';
 import type { PlannerData } from '../planner/types';
 import { studyWindow } from './exams';
-import { deadlineMoment, doneMinutes, isBlockUpcoming, isHomeworkOverdue, upcomingMinutes } from './homework';
+import { deadlineMoment, doneMinutes, isBlockUpcoming, isHomeworkClosed, isHomeworkOverdue, upcomingMinutes } from './homework';
 import { subjectById, subjectLabel } from './timetable';
 import type { SchoolPlanOptions, SchoolPlanResult } from './types';
 
@@ -78,8 +78,10 @@ export function planSchoolWork(data: PlannerData, now: Date, opts: SchoolPlanOpt
   const clean = (blocks: SchoolBlock[]) =>
     blocks.filter((b) => b.done || (isBlockUpcoming(b, now) && !(opts.reset && b.source === 'auto')));
 
+  // Vorbei = erledigt (auch ohne Abhaken): dafür wird nichts mehr eingeplant.
+  const autoDone = school.autoCompleteHomework;
   const homework: Homework[] = data.homework.map((h) => {
-    if (h.status === 'done' || !hwSelected(h.id)) return h;
+    if (isHomeworkClosed(h, today, autoDone) || !hwSelected(h.id)) return h;
     const kept = clean(h.plannedBlocks);
     if (kept.length === h.plannedBlocks.length) return h;
     result.homework[h.id] = kept;
@@ -97,7 +99,7 @@ export function planSchoolWork(data: PlannerData, now: Date, opts: SchoolPlanOpt
   // ── 2. Arbeitseinheiten ─────────────────────────────────────
   const units: WorkUnit[] = [];
   for (const h of homework) {
-    if (h.status === 'done' || !hwSelected(h.id)) continue;
+    if (isHomeworkClosed(h, today, autoDone) || !hwSelected(h.id)) continue;
     const remaining = h.estimatedMinutes - doneMinutes(h.plannedBlocks) - upcomingMinutes(h.plannedBlocks, now);
     if (remaining < STEP) continue;
     const due = isHomeworkOverdue(h, now) ? { date: addDays(today, 1), minute: 24 * 60 } : deadlineMoment(h.deadline);

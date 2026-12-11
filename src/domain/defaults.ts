@@ -237,6 +237,7 @@ export function defaultSchoolSettings(): SchoolSettings {
     maxStudyMinPerDay: 60,
     learnHomeworkTime: true,
     askActualHomeworkTime: true,
+    autoCompleteHomework: true,
     homeworkLearnSamples: 5,
     homeworkLearnMinSamples: 2,
     gradeTypes: defaultGradeTypes(),

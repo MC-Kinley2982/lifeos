@@ -103,6 +103,10 @@ export function SchoolSection() {
         )}
       </SettingsGroup>
 
+      <SettingsGroup title="Vergangenes abhaken" description="Vergisst du das Abhaken, sammelt sich nichts Überfälliges an: Ist der Tag der Deadline vorbei, gilt die Hausaufgabe automatisch als erledigt. Sie zählt dann weder als gelernte Zeit noch im Rückblick. Tests verschwinden nach ihrem Tag ohnehin aus „Anstehend“ – die Note kannst du weiter eintragen.">
+        <Toggle checked={school.autoCompleteHomework} onChange={(v) => updateSchoolSettings({ autoCompleteHomework: v })} label="Vergangene Hausaufgaben automatisch abhaken" />
+      </SettingsGroup>
+
       <SettingsGroup title="Automatische Planung" description="Hausaufgaben und Lernzeit werden vor ihrer Deadline in freie Zeit gelegt. Manuell verschobene Blöcke bleiben, wo du sie hingelegt hast.">
         <Toggle checked={school.autoPlan} onChange={(v) => updateSchoolSettings({ autoPlan: v })} label="Automatisch einplanen" />
         <Toggle

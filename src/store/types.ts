@@ -97,6 +97,8 @@ export interface SchoolActions {
   updateHomework(id: ID, patch: Partial<HomeworkInput>): void;
   removeHomework(id: ID): void;
   toggleHomeworkDone(id: ID): void;
+  /** Hausaufgaben mit vorbeigegangener Deadline automatisch als erledigt führen (`autoCompleted`). */
+  autoCompleteHomework(today: DateKey, now?: Date): void;
   addExam(input: ExamInput): ID;
   updateExam(id: ID, patch: Partial<ExamInput>): void;
   removeExam(id: ID): void;

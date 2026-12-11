@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { GraduationCap, NotebookPen } from 'lucide-react';
 import { hrefFor, PATHS } from '../../app/router';
-import { addDays, toHHMM } from '../../domain/time';
+import { addDays, toDateKey, toHHMM } from '../../domain/time';
 import type { DateKey, DaySchedule, Exam, Homework } from '../../domain/types';
 import { upcomingExams } from '../../services/school/exams';
 import { openHomework } from '../../services/school/homework';
@@ -25,9 +25,10 @@ interface Props {
 export function SchoolTodayCard({ date, now, schedule, onCapture, onOpenHomework, onOpenExam }: Props) {
   const data = usePlannerData();
   const tomorrow = addDays(date, 1);
+  const realToday = toDateKey(now);
   const homework = useMemo(
-    () => openHomework(data).filter((h) => h.deadline.date <= tomorrow || h.plannedBlocks.some((b) => b.date === date && !b.done)),
-    [data, date, tomorrow],
+    () => openHomework(data, realToday).filter((h) => h.deadline.date <= tomorrow || h.plannedBlocks.some((b) => b.date === date && !b.done)),
+    [data, date, realToday, tomorrow],
   );
   const exams = useMemo(() => upcomingExams(data, date, 7), [data, date]);
 

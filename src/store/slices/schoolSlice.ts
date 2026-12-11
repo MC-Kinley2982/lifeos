@@ -1,6 +1,7 @@
 import { stamp } from '../../domain/factories';
 import { createId, nowIso } from '../../domain/ids';
 import { minutesSinceMidnight, toDateKey, toMinutes } from '../../domain/time';
+import { autoCompleteHomework } from '../../services/school/homework';
 import type { Exam, Grade, Homework, SchoolBlock, Subject, TimetableEntry } from '../../domain/types';
 import { patchEntity, removeById } from '../helpers';
 import type { AppState, BlockOwner, SchoolActions, SliceCreator } from '../types';
@@ -76,12 +77,22 @@ export const createSchoolSlice: SliceCreator<SchoolSlice> = (set) => ({
             ...h,
             status: done ? 'done' : 'todo',
             completedAt: done ? now.toISOString() : undefined,
+            // Selbst abgehakt = echt erledigt; selbst wieder geöffnet = nicht noch einmal automatisch abhaken.
+            autoCompleted: undefined,
+            keepOpen: done ? undefined : h.deadline.date < toDateKey(now) ? true : undefined,
             // Erledigt: kommende, noch offene Blöcke freigeben.
             plannedBlocks: done ? h.plannedBlocks.filter((b) => b.done || !isUpcoming(b, now)) : h.plannedBlocks,
             updatedAt: now.toISOString(),
           };
         }),
       };
+    }),
+
+  autoCompleteHomework: (today, now = new Date()) =>
+    set((s) => {
+      if (!s.settings.school.autoCompleteHomework) return {};
+      const next = autoCompleteHomework(s.homework, today, now);
+      return next === s.homework ? {} : { homework: next };
     }),
 
   addExam: (input) => {
@@ -110,7 +121,11 @@ export const createSchoolSlice: SliceCreator<SchoolSlice> = (set) => ({
 
   setHomeworkActualMinutes: (id, minutes) =>
     set((s) => ({
-      homework: patchEntity(s.homework, id, { actualMinutes: minutes !== undefined && minutes > 0 ? Math.round(minutes) : undefined }),
+      // Wer eine Zeit einträgt, hat die Hausaufgabe wirklich gemacht → zählt nicht mehr als "automatisch erledigt".
+      homework: patchEntity(s.homework, id, {
+        actualMinutes: minutes !== undefined && minutes > 0 ? Math.round(minutes) : undefined,
+        ...(minutes !== undefined && minutes > 0 ? { autoCompleted: undefined } : {}),
+      }),
     })),
 
   addGrade: (input) => {

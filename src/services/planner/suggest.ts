@@ -2,7 +2,7 @@ import { ENERGY_LABEL, TIME_OF_DAY_LABEL } from '../../domain/labels';
 import { diffDays, formatDuration, minutesSinceMidnight, relativeDayLabel, toDateKey, toHHMM, weekDays } from '../../domain/time';
 import type { DateKey, DaySchedule, EnergyLevel, ProtectedSlot, ScheduleBlock, Task, TaskEnergy } from '../../domain/types';
 import { studyProgress, studyWindow } from '../school/exams';
-import { deadlineMoment, homeworkOpenMinutes, isHomeworkOverdue } from '../school/homework';
+import { deadlineMoment, homeworkOpenMinutes, isHomeworkClosed, isHomeworkOverdue } from '../school/homework';
 import { subjectById, subjectLabel } from '../school/timetable';
 import { energyFits, estimateEnergy, requiredEnergy } from './energy';
 import { timeOfDayAt } from './freeTime';
@@ -87,7 +87,7 @@ export function suggestNow(data: PlannerData, now: Date): NowSuggestion {
   }
 
   // ── Laut Plan läuft gerade eine Hausaufgabe oder Lerneinheit ─
-  const plannedSchoolWork = (currentHomework && currentHomework.status !== 'done') || (currentExam && !currentBlock?.done);
+  const plannedSchoolWork = (currentHomework && !isHomeworkClosed(currentHomework, today, data.settings.school.autoCompleteHomework)) || (currentExam && !currentBlock?.done);
   if (currentBlock && plannedSchoolWork) {
     return {
       mode: 'tasks',
@@ -161,6 +161,7 @@ export function suggestNow(data: PlannerData, now: Date): NowSuggestion {
 
   // Hausaufgaben: Deadline-gebunden, daher deutlich wichtiger als freiwillige Ziele.
   for (const hw of data.homework) {
+    if (isHomeworkClosed(hw, today, data.settings.school.autoCompleteHomework)) continue;
     const open = homeworkOpenMinutes(hw);
     if (open < 5) continue;
     const label = subjectLabel(subjectById(data, hw.subjectId));

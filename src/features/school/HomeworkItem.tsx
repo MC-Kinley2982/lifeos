@@ -55,6 +55,11 @@ export function HomeworkItem({ homework, today, now, onOpen }: { homework: Homew
           )}
         </div>
       </div>
+      {done && homework.autoCompleted && (
+        <Badge color="#a1a1aa" className="mt-0.5">
+          Automatisch erledigt
+        </Badge>
+      )}
       {!done && (
         <Badge color={overdue ? '#f87171' : homework.deadline.date <= today ? '#fbbf24' : '#a1a1aa'} className="mt-0.5">
           {overdue ? 'Überfällig' : `bis ${formatDeadline(homework.deadline, today)}`}

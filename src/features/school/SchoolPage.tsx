@@ -96,7 +96,7 @@ function Overview({ onOpenHomework, onOpenExam, onCapture }: { onOpenHomework: (
   const now = useNow();
   const today = toDateKey(now);
   const schedule = useMemo(() => buildDaySchedule(data, today), [data, today]);
-  const open = useMemo(() => openHomework(data), [data]);
+  const open = useMemo(() => openHomework(data, today), [data, today]);
   const exams = useMemo(() => upcomingExams(data, today), [data, today]);
   const lessons = schedule.lessons;
   const paused = schedule.inactive.find((i) => i.title === (data.routines.find((r) => r.id === data.settings.school.linkedRoutineId)?.name ?? 'Schule'));
@@ -200,7 +200,7 @@ function HomeworkTab({ onOpen, onNew }: { onOpen: (h: Homework) => void; onNew: 
   const now = useNow();
   const today = toDateKey(now);
   const [filter, setFilter] = useState<'open' | 'done'>('open');
-  const open = useMemo(() => openHomework(data), [data]);
+  const open = useMemo(() => openHomework(data, today), [data, today]);
   const done = useMemo(() => homework.filter((h) => h.status === 'done').sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')), [homework]);
   const list = filter === 'open' ? open : done;
 
