@@ -209,6 +209,20 @@ export interface UiSettings {
   animatedBackground?: boolean;
   /** Sortierung der To-do-Liste: nach Wichtigkeit (Standard) oder nach Frist. */
   todoSort: 'priority' | 'deadline';
+  /**
+   * Eigene Anordnung der Heute-Seite: Reihenfolge, Breite (Spalten von 6) und optionale Mindesthöhe je Widget.
+   * Was fehlt, ist ausgeblendet. Ohne Angabe gilt die Standard-Anordnung.
+   */
+  todayWidgets?: TodayWidgetPlacement[];
+}
+
+/** Ein Widget auf der Heute-Seite. */
+export interface TodayWidgetPlacement {
+  id: string;
+  /** Breite in Spalten (2–6 von 6); daraus ergibt sich auch die Detailstufe. */
+  span: number;
+  /** Mindesthöhe in Pixel (optional, Standard = Höhe des Inhalts). */
+  height?: number;
 }
 
 // ─── Integrationen ───────────────────────────────────────────

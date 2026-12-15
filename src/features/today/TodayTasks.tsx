@@ -8,6 +8,7 @@ import { Card, CardHeader } from '../../ui/Card';
 import { ProgressBar } from '../../ui/controls';
 import { QuickAddTask } from '../tasks/QuickAddTask';
 import { TaskItem } from '../tasks/TaskItem';
+import { useWidgetLevel } from './widgets/WidgetLevel';
 
 /** Welche Aufgaben gehören zu diesem Tag? */
 export function tasksForDay(tasks: Task[], date: DateKey, today: DateKey): Task[] {
@@ -42,6 +43,9 @@ export function TodayTasks({ date, today, onOpenTask }: { date: DateKey; today: 
   // Geplante To-dos stehen unter "Meine To-dos" (mit Uhrzeit) – hier nicht doppelt.
   const list = useMemo(() => sortTasks(tasksForDay(tasks, date, today).filter((t) => !t.todoId)), [tasks, date, today]);
   const done = list.filter((t) => t.status === 'done').length;
+  // Detailstufe: klein = die ersten drei, ohne Eingabe; normal = alle; groß = alle mit Schnelleingabe.
+  const level = useWidgetLevel();
+  const visible = level === 1 ? list.slice(0, 3) : list;
 
   return (
     <Card>
@@ -52,11 +56,11 @@ export function TodayTasks({ date, today, onOpenTask }: { date: DateKey; today: 
       />
       {list.length > 0 && <ProgressBar value={(done / list.length) * 100} className="mb-3" color="#34d399" />}
       <div className="-mx-2 mb-3">
-        {list.map((t) => (
+        {visible.map((t) => (
           <TaskItem key={t.id} task={t} today={today} onOpen={onOpenTask} showSchedule compact />
         ))}
       </div>
-      {date >= today && <QuickAddTask placeholder="Aufgabe für diesen Tag hinzufügen…" defaults={{ schedule: { date } }} />}
+      {date >= today && level > 1 && <QuickAddTask placeholder="Aufgabe für diesen Tag hinzufügen…" defaults={{ schedule: { date } }} />}
     </Card>
   );
 }

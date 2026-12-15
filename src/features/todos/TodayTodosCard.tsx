@@ -6,12 +6,13 @@ import { todosForDay } from '../../services/todos/todos';
 import { useAppStore } from '../../store/useAppStore';
 import { Card } from '../../ui/Card';
 import { focusCapture } from '../today/CaptureBar';
+import { useWidgetLevel } from '../today/widgets/WidgetLevel';
 import { TodoQuickAdd } from './TodoQuickAdd';
 import { TodoRow } from './TodoRow';
 import { TodoSheet } from './TodoSheet';
 
-/** So viele To-dos zeigt die Kachel; der Rest steht unter „Alle“. */
-const MAX_SHOWN = 5;
+/** So viele To-dos zeigt die Kachel je Detailstufe (klein / normal / groß); der Rest steht unter „Alle“. */
+const MAX_SHOWN = { 1: 3, 2: 5, 3: 10 } as const;
 
 /**
  * Schnellzugriff-Kachel „To-dos“: kleine Liste mit Abhaken und direktem „Neues To-do“.
@@ -22,9 +23,10 @@ export function TodayTodosCard({ date, today, className }: { date: DateKey; toda
   const hideCompleted = useAppStore((s) => s.settings.ui.hideCompletedTodos);
   const list = useMemo(() => todosForDay(todos, date, today, hideCompleted), [todos, date, today, hideCompleted]);
   const [openId, setOpenId] = useState<string | null>(null);
+  const level = useWidgetLevel();
   const done = list.filter((t) => t.completed).length;
   // Offene zuerst, dann Erledigtes – so rutscht Abgehaktes nicht über das, was noch zu tun ist.
-  const shown = useMemo(() => [...list.filter((t) => !t.completed), ...list.filter((t) => t.completed)].slice(0, MAX_SHOWN), [list]);
+  const shown = useMemo(() => [...list.filter((t) => !t.completed), ...list.filter((t) => t.completed)].slice(0, MAX_SHOWN[level]), [list, level]);
 
   return (
     <Card className={`px-2 sm:px-3 ${className ?? ''}`}>

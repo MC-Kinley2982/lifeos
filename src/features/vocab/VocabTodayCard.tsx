@@ -5,6 +5,7 @@ import type { DateKey } from '../../domain/types';
 import { dueCards, newCardsForToday } from '../../services/vocab/leitner';
 import { useAppStore } from '../../store/useAppStore';
 import { Card } from '../../ui/Card';
+import { useWidgetLevel } from '../today/widgets/WidgetLevel';
 
 /**
  * Schnellzugriff-Kachel „Vokabeln“: immer da, sobald es Decks gibt – „x fällig · y neu“.
@@ -20,6 +21,7 @@ export function VocabTodayCard({ today, className }: { today: DateKey; className
     }),
     [decks, cards, today],
   );
+  const level = useWidgetLevel();
   if (decks.length === 0) return null;
   const nothingToDo = due + fresh === 0;
 
@@ -32,7 +34,7 @@ export function VocabTodayCard({ today, className }: { today: DateKey; className
             <span className="text-4xl font-semibold tracking-tight tabular">{due}</span>
             <span className="text-sm text-ink-muted">fällig · {fresh} neu</span>
           </p>
-          <p className="mt-1 text-xs text-ink-faint">{nothingToDo ? 'Für heute alles gelernt ✓' : `${decks.length} ${decks.length === 1 ? 'Deck' : 'Decks'}`}</p>
+          {level > 1 && <p className="mt-1 text-xs text-ink-faint">{nothingToDo ? 'Für heute alles gelernt ✓' : `${decks.length} ${decks.length === 1 ? 'Deck' : 'Decks'}`}</p>}
         </a>
         <a
           href={hrefFor(`${PATHS.vocab()}/lernen`)}
@@ -41,13 +43,25 @@ export function VocabTodayCard({ today, className }: { today: DateKey; className
           <Sparkles size={15} /> Lernen
         </a>
       </div>
-      {cards.length > 0 && (
+      {cards.length > 0 && level > 1 && (
         <a
           href={hrefFor(`${PATHS.vocab()}/alle`)}
           className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-white/[0.03] px-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
         >
           <Shuffle size={14} /> Alle lernen
         </a>
+      )}
+      {level === 3 && (
+        <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-ink-muted">
+          {decks.map((d) => (
+            <li key={d.id} className="flex items-center justify-between gap-3">
+              <span className="truncate">{d.name}</span>
+              <span className="shrink-0 tabular">
+                {dueCards(d, cards, today).length} fällig · {newCardsForToday(d, cards, today).length} neu
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </Card>
   );
