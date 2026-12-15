@@ -33,6 +33,12 @@ export function ProfileSection() {
           label="Schnelleingabe versteht Angaben im Text"
           description="„morgen 17 Uhr 45 min Mathe lernen“ → Tag, Uhrzeit und Dauer werden erkannt (auch „jeden Montag“, „bis Freitag“, „wichtig“). Erkanntes lässt sich vor dem Speichern antippen und abwählen."
         />
+        <Toggle
+          checked={ui.animatedBackground !== false}
+          onChange={(v) => updateUi({ animatedBackground: v })}
+          label="Bewegter Hintergrund"
+          description="Leuchtendes Netz und sanfte Wellen hinter der Oberfläche. Pausiert automatisch, wenn die App nicht sichtbar ist, und bleibt bei „Bewegung reduzieren“ des Geräts still. Aus spart Akku."
+        />
       </SettingsGroup>
     </div>
   );

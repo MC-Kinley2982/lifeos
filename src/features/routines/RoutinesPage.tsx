@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button';
 import { Card, CardHeader, EmptyState, PageHeader } from '../../ui/Card';
 import { alpha, cn } from '../../ui/cn';
 import { Toggle } from '../../ui/controls';
+import { routineInterval, routineIntervalLabel } from '../../services/planner/routineRepeat';
 import { formatWeekdays } from '../shared/format';
 import { RoutineForm } from './RoutineForm';
 
@@ -53,7 +54,10 @@ export function RoutinesPage() {
                           style={{ background: alpha(r.color, 0.14), borderLeft: `2px solid ${r.color}` }}
                         >
                           <div className="truncate text-[11px] font-medium">{r.name}</div>
-                          <div className="text-[10px] text-ink-muted tabular">{r.start}–{r.end}</div>
+                          <div className="text-[10px] text-ink-muted tabular">
+                            {r.start}–{r.end}
+                            {routineInterval(r) > 1 && <span className="ml-1 text-accent">· {routineInterval(r)}W</span>}
+                          </div>
                         </button>
                       ))}
                       {list.length === 0 && <div className="rounded-lg border border-dashed border-line py-3 text-center text-[10px] text-ink-faint">frei</div>}
@@ -83,7 +87,7 @@ export function RoutinesPage() {
                   <span className="min-w-0">
                     <span className="block truncate font-medium">{r.name}</span>
                     <span className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
-                      <span>{formatWeekdays(r.weekdays)}</span>
+                      <span>{formatWeekdays(r.weekdays)}{routineInterval(r) > 1 && ` · ${routineIntervalLabel(r)}`}</span>
                       <span className="tabular">{r.start}–{r.end} · {formatDuration(toMinutes(r.end) - toMinutes(r.start))}</span>
                       <span>{catName(r.categoryId)}</span>
                       {(r.travelBeforeMin > 0 || r.travelAfterMin > 0) && (

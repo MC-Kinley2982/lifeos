@@ -1,6 +1,7 @@
 import { CATEGORY_IDS, createDefaultSettings, defaultSchoolSettings, STATE_IDS } from '../domain/defaults';
 import type { Exam, Homework, Routine, SchoolSettings, Settings, Todo } from '../domain/types';
 import { isFocusDay } from '../services/focus/days';
+import { MAX_ROUTINE_WEEKS } from '../services/planner/routineRepeat';
 import { GOAL_SESSION_DESCRIPTION } from './slices/tasksSlice';
 import type { AppData, AppState } from './types';
 
@@ -80,6 +81,19 @@ function normalizeSchool(raw: Partial<SchoolSettings> | undefined, routines: Rou
 }
 
 /**
+ * Wochen-Intervall einer Routine bereinigen: ohne gültiges Intervall (2–52) und Ankerdatum
+ * bleibt die Routine wöchentlich – die beiden Felder fallen dann weg (Sync/Import-Schutz).
+ */
+function normalizeRoutineInterval(r: Routine): Routine {
+  if (r.everyWeeks === undefined && r.anchorDate === undefined) return r;
+  const { everyWeeks, anchorDate, ...rest } = r;
+  const n = Math.round(Number(everyWeeks));
+  const validAnchor = typeof anchorDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(anchorDate);
+  if (!Number.isFinite(n) || n < 2 || !validAnchor) return rest;
+  return { ...rest, everyWeeks: Math.min(n, MAX_ROUTINE_WEEKS), anchorDate };
+}
+
+/**
  * Ergänzt fehlende Felder mit Standardwerten.
  * So bleiben alte gespeicherte Daten gültig, wenn spätere Versionen neue Einstellungen einführen.
  */
@@ -87,7 +101,7 @@ export function normalizeData(raw: Partial<AppData> | undefined): AppData {
   const base = emptyData();
   if (!raw || typeof raw !== 'object') return base;
   const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
-  const routines = arr<Routine>(raw.routines);
+  const routines = arr<Routine>(raw.routines).map(normalizeRoutineInterval);
   const s = (raw.settings ?? {}) as Partial<Settings>;
   const d = base.settings;
   const google = s.integrations?.googleCalendar;

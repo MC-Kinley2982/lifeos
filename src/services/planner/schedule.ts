@@ -24,6 +24,7 @@ import type {
 import { lessonsForWeekday, schoolSourceInfo, subjectById, subjectLabel, toLessonInfo } from '../school/timetable';
 import { getDailyState, isSourceActive, resolveDayState } from './dayState';
 import { protectedSlotsFor } from './protected';
+import { routineOccursOn } from './routineRepeat';
 import type { PlannerData } from './types';
 
 const NOON = 12 * 60;
@@ -140,7 +141,7 @@ export function buildDaySchedule(data: PlannerData, date: DateKey): DaySchedule 
 
   // ── Routinen ────────────────────────────────────────────────
   for (const routine of data.routines) {
-    if (!routine.enabled || !routine.weekdays.includes(weekday)) continue;
+    if (!routine.enabled || !routineOccursOn(routine, date, settings.ui.weekStartsOn)) continue;
     if (!isDateInRange(date, routine.validFrom, routine.validUntil)) continue;
     if (timetableDay && routine.id === school.routineId) continue; // durch den Stundenplan ersetzt
     const key = routineSource(routine.id);

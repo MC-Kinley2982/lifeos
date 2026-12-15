@@ -3,19 +3,10 @@ import { ChevronLeft, ChevronRight, Hourglass } from 'lucide-react';
 import { PATHS, navigate } from '../../app/router';
 import { addDays, formatDateLong, formatDuration, formatHoursClock, getWeekday, WEEKDAY_LONG } from '../../domain/time';
 import type { DateKey, DaySchedule, EnergyState } from '../../domain/types';
-import { useAppStore } from '../../store/useAppStore';
 import { alpha, cn } from '../../ui/cn';
 import { IconButton } from '../../ui/Button';
 import { DynamicIcon } from '../../ui/icons';
 import { EnergyBars } from '../shared/energy';
-
-function greeting(hour: number): string {
-  if (hour < 5) return 'Gute Nacht';
-  if (hour < 11) return 'Guten Morgen';
-  if (hour < 17) return 'Hallo';
-  if (hour < 22) return 'Guten Abend';
-  return 'Gute Nacht';
-}
 
 interface DayHeaderProps {
   date: DateKey;
@@ -28,20 +19,16 @@ interface DayHeaderProps {
   onOpenEnergy: () => void;
 }
 
-export function DayHeader({ date, today, now, schedule, energy, freeMin, onOpenState, onOpenEnergy }: DayHeaderProps) {
-  const name = useAppStore((s) => s.settings.profile.name);
+export function DayHeader({ date, today }: Pick<DayHeaderProps, 'date' | 'today'>) {
   const isToday = date === today;
-  const state = schedule.dayState.definition;
   const goTo = (d: DateKey) => navigate(d === today ? PATHS.today : PATHS.day(d));
 
   return (
-    <header className="mb-5">
+    <header className="mb-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-sm text-ink-muted">
-            {isToday ? `${greeting(now.getHours())}${name ? `, ${name}` : ''}` : date < today ? 'Rückblick' : 'Vorschau'}
-          </p>
-          <h1 className="mt-0.5 text-3xl font-semibold tracking-tight sm:text-4xl">{WEEKDAY_LONG[getWeekday(date)]}</h1>
+          <p className="eyebrow">{isToday ? 'Heute' : date < today ? 'Rückblick' : 'Vorschau'}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{WEEKDAY_LONG[getWeekday(date)]}</h1>
           <p className="mt-0.5 text-sm text-ink-muted tabular">{formatDateLong(date)}</p>
         </div>
         <div className="flex items-center gap-1 pt-1">
@@ -55,7 +42,16 @@ export function DayHeader({ date, today, now, schedule, energy, freeMin, onOpenS
         </div>
       </div>
 
-      <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+    </header>
+  );
+}
+
+/** Kacheln Zustand / Energie / Frei – tippen öffnet die jeweilige Auswahl. */
+export function DayStats({ date, today, schedule, energy, freeMin, onOpenState, onOpenEnergy, className }: Omit<DayHeaderProps, 'now'> & { className?: string }) {
+  const isToday = date === today;
+  const state = schedule.dayState.definition;
+  return (
+    <div className={cn('grid grid-cols-3 gap-2 sm:gap-3', className)}>
         <StatTile
           onClick={onOpenState}
           label="Zustand"
@@ -90,8 +86,7 @@ export function DayHeader({ date, today, now, schedule, energy, freeMin, onOpenS
           }
           sub={isToday ? 'noch heute' : 'an diesem Tag'}
         />
-      </div>
-    </header>
+    </div>
   );
 }
 

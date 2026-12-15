@@ -1,15 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ChevronRight, Sparkles, Target } from 'lucide-react';
-import { hrefFor, PATHS } from '../../app/router';
 import { formatDateShort, minutesSinceMidnight, toDateKey } from '../../domain/time';
 import type { DateKey, Exam, Homework, ID, Task } from '../../domain/types';
 import { useDaySchedule, useEnergy, useGoalProgress, useNow } from '../../store/hooks';
 import type { BlockOwner } from '../../store/types';
 import { useAppStore } from '../../store/useAppStore';
-import { Card, CardHeader } from '../../ui/Card';
-import { alpha } from '../../ui/cn';
+import { alpha, cn } from '../../ui/cn';
 import { DynamicIcon } from '../../ui/icons';
-import { GoalProgressRow } from '../goals/GoalProgressRow';
 import { AutoPlanSheet } from '../planning/AutoPlanSheet';
 import { BlockEditSheet } from '../school/BlockEditSheet';
 import { ExamForm } from '../school/ExamForm';
@@ -19,10 +15,15 @@ import { SchoolTodayCard } from '../school/SchoolTodayCard';
 import { TaskForm } from '../tasks/TaskForm';
 import { TodayTodosCard } from '../todos/TodayTodosCard';
 import { VocabTodayCard } from '../vocab/VocabTodayCard';
-import { DayHeader } from './DayHeader';
+import { Briefing } from './Briefing';
+import { CaptureBar } from './CaptureBar';
+import { DayHeader, DayStats } from './DayHeader';
+import { DayStrip } from './DayStrip';
 import { DayStateSheet } from './DayStateSheet';
 import { EnergySheet } from './EnergySheet';
 import { FreeTimeCard } from './FreeTimeCard';
+import { GoalRings } from './GoalRings';
+import { NowCard } from './NowCard';
 import { Timeline } from './Timeline';
 import { TodayTasks } from './TodayTasks';
 import { WhatNowSheet } from './WhatNowSheet';
@@ -60,62 +61,81 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
   const state = schedule.dayState;
   const showBanner = state.origin !== 'default' && !state.definition.builtIn;
 
+  const shownFree = date < today ? 0 : freeMin;
+
   return (
     <div className="animate-fade-in">
-      <DayHeader
-        date={date}
-        today={today}
-        now={now}
-        schedule={schedule}
-        energy={energy}
-        freeMin={date < today ? 0 : freeMin}
-        onOpenState={() => setSheet('state')}
-        onOpenEnergy={() => setSheet('energy')}
-      />
+      <DayHeader date={date} today={today} />
 
-      {showBanner && (
-        <div
-          className="mb-5 flex animate-slide-up items-start gap-3 rounded-3xl border p-4"
-          style={{ background: alpha(state.definition.color, 0.1), borderColor: alpha(state.definition.color, 0.3) }}
-        >
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: alpha(state.definition.color, 0.18) }}>
-            <DynamicIcon name={state.definition.icon} size={20} color={state.definition.color} />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold" style={{ color: state.definition.color }}>
-              {state.definition.name}
-              {state.label ? ` · ${state.label}` : ''}
-              {state.origin === 'vacation' && vacation ? ` (${formatDateShort(vacation.startDate)}–${formatDateShort(vacation.endDate)})` : ''}
-            </p>
-            <p className="mt-0.5 text-sm text-ink-muted">
-              {state.definition.message ?? 'Für diesen Tag gelten besondere Regeln.'}
-              {schedule.inactive.length > 0 && ` Pausiert: ${[...new Set(schedule.inactive.map((i) => i.title))].join(', ')}.`}
-            </p>
+      {/* Rasterfeld mit sechs Spalten (Desktop). Am Handy gilt die `order-*`-Reihenfolge: zuerst „Jetzt“, dann die Schnellzugriff-Kacheln.
+          minmax(0,1fr): lange Titel werden gekürzt, statt die Seite auf dem Handy breiter als den Bildschirm zu machen. */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-6 lg:items-start">
+        {showBanner && (
+          <div
+            className="order-0 flex animate-slide-up items-start gap-3 rounded-3xl border p-4 lg:order-none lg:col-span-6"
+            style={{ background: alpha(state.definition.color, 0.1), borderColor: alpha(state.definition.color, 0.3) }}
+          >
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: alpha(state.definition.color, 0.18) }}>
+              <DynamicIcon name={state.definition.icon} size={20} color={state.definition.color} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold" style={{ color: state.definition.color }}>
+                {state.definition.name}
+                {state.label ? ` · ${state.label}` : ''}
+                {state.origin === 'vacation' && vacation ? ` (${formatDateShort(vacation.startDate)}–${formatDateShort(vacation.endDate)})` : ''}
+              </p>
+              <p className="mt-0.5 text-sm text-ink-muted">
+                {state.definition.message ?? 'Für diesen Tag gelten besondere Regeln.'}
+                {schedule.inactive.length > 0 && ` Pausiert: ${[...new Set(schedule.inactive.map((i) => i.title))].join(', ')}.`}
+              </p>
+            </div>
+          </div>
+        )}
+
+        <DayStats
+          className="order-9 lg:order-none lg:col-span-6"
+          date={date}
+          today={today}
+          schedule={schedule}
+          energy={energy}
+          freeMin={shownFree}
+          onOpenState={() => setSheet('state')}
+          onOpenEnergy={() => setSheet('energy')}
+        />
+
+        {isToday && <Briefing className="order-1 lg:order-none lg:col-span-6" today={today} now={now} freeMin={freeMin} onPlan={() => setSheet('plan')} />}
+        {isToday && <NowCard className="order-2 lg:order-none lg:col-span-4" schedule={schedule} nowMin={nowMin} onWhatNow={() => setSheet('now')} />}
+
+        <GoalRings
+          className={cn('order-5 lg:order-none', isToday ? 'lg:col-span-2' : 'lg:col-span-6')}
+          goals={goals}
+          progress={progress}
+          freeMin={shownFree}
+          freeLabel={isToday ? 'frei heute' : 'frei'}
+        />
+
+        <DayStrip className="order-6 lg:order-none lg:col-span-6" schedule={schedule} nowMin={nowMin} isToday={isToday} />
+
+        {/* Schnellzugriff: To-dos und Vokabeln */}
+        <TodayTodosCard className="order-3 lg:order-none lg:col-span-2" date={date} today={today} />
+        <div className="contents lg:flex lg:flex-col lg:gap-4 lg:col-span-2">
+          {isToday && <VocabTodayCard className="order-4 lg:order-none" today={today} />}
+          <div className="order-8 empty:hidden lg:order-none">
+            <SchoolTodayCard
+              date={date}
+              now={now}
+              schedule={schedule}
+              onCapture={() => setSchool({ kind: 'capture' })}
+              onOpenHomework={(hw) => setSchool({ kind: 'homework', hw })}
+              onOpenExam={(exam) => setSchool({ kind: 'exam', exam })}
+            />
           </div>
         </div>
-      )}
+        <div className="order-7 lg:order-none lg:col-span-2">
+          <TodayTasks date={date} today={today} onOpenTask={setEditing} />
+        </div>
 
-      {isToday && (
-        <button
-          type="button"
-          onClick={() => setSheet('now')}
-          className="group relative mb-6 flex w-full items-center gap-4 overflow-hidden rounded-3xl bg-gradient-to-br from-violet-500 via-violet-600 to-indigo-600 p-4 text-left shadow-xl shadow-violet-950/40 transition-transform active:scale-[0.99] sm:p-5"
-        >
-          <span className="pointer-events-none absolute -top-10 -right-10 h-40 w-40 rounded-full bg-white/10 blur-2xl transition-transform duration-500 group-hover:scale-125" />
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white/15 sm:h-12 sm:w-12">
-            <Sparkles size={22} className="text-white" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-semibold text-white sm:text-lg">Was soll ich jetzt machen?</span>
-            <span className="block text-xs text-white/75 sm:text-sm">Vorschlag aus Zeit, Energie, Deadlines und Prioritäten</span>
-          </span>
-          <ChevronRight size={20} className="shrink-0 text-white/70 transition-transform group-hover:translate-x-0.5" />
-        </button>
-      )}
-
-      {/* minmax(0,1fr): lange Titel werden gekürzt, statt die Seite auf dem Handy breiter als den Bildschirm zu machen. */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(320px,380px)] lg:items-start">
-        <div className="order-3 lg:order-none lg:row-span-4">
+        <div className="order-11 lg:order-none lg:col-span-4">
           <Timeline
             schedule={schedule}
             date={date}
@@ -126,52 +146,13 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
             onOpenBlock={(owner, blockId) => setSchool({ kind: 'block', owner, blockId })}
           />
         </div>
-        <div className="order-1 space-y-5 lg:order-none">
-          <TodayTodosCard date={date} today={today} />
-          {/* Im selben Rasterfeld wie die To-dos – so bleibt die Desktop-Aufteilung gleich. */}
-          {isToday && <VocabTodayCard today={today} />}
-        </div>
-        <div className="order-1 lg:order-none">
-          <TodayTasks date={date} today={today} onOpenTask={setEditing} />
-        </div>
-        <div className="order-2 empty:hidden lg:order-none">
-          <SchoolTodayCard
-            date={date}
-            now={now}
-            schedule={schedule}
-            onCapture={() => setSchool({ kind: 'capture' })}
-            onOpenHomework={(hw) => setSchool({ kind: 'homework', hw })}
-            onOpenExam={(exam) => setSchool({ kind: 'exam', exam })}
-          />
-        </div>
-        <div className="order-4 lg:order-none">
+        <div className="order-10 lg:order-none lg:col-span-2">
           <FreeTimeCard schedule={schedule} fromMinute={fromMinute} editable={date >= today} onPlan={() => setSheet('plan')} />
         </div>
-        <div className="order-5 lg:order-none">
-          <Card>
-            <CardHeader
-              title="Ziele diese Woche"
-              icon={Target}
-              action={
-                <a href={hrefFor(PATHS.goals)} className="text-xs text-violet-300 hover:underline">
-                  Alle
-                </a>
-              }
-            />
-            {goals.length === 0 ? (
-              <p className="text-sm text-ink-muted">
-                Noch keine Ziele. <a href={hrefFor(PATHS.goals)} className="text-violet-300 hover:underline">Ziel anlegen</a>, z. B. „3 h Blender pro Woche“.
-              </p>
-            ) : (
-              <div className="space-y-4">
-                {goals.map((g) => (
-                  <GoalProgressRow key={g.id} goal={g} progress={progress[g.id]} />
-                ))}
-              </div>
-            )}
-          </Card>
-        </div>
       </div>
+
+      {date >= today && <div className="h-16" aria-hidden="true" />}
+      {date >= today && <CaptureBar date={date} today={today} />}
 
       {sheet === 'now' && <WhatNowSheet onClose={() => setSheet(null)} />}
       {sheet === 'plan' && <AutoPlanSheet dates={[date]} title="Tag automatisch planen" defaultIncludeGoals={false} onClose={() => setSheet(null)} />}

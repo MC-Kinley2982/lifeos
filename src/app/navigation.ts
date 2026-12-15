@@ -41,6 +41,22 @@ export const MOBILE_NAV: NavItem[] = [
   { route: 'more', label: 'Mehr', path: PATHS.more, icon: Ellipsis, alsoActive: MORE_ROUTES },
 ];
 
+/**
+ * Pillen-Menü oben (Desktop): die Hauptbereiche; alles Weitere liegt hinter "Mehr" (Aufklappmenü).
+ * Am Handy bleibt die untere Tab-Leiste (MOBILE_NAV).
+ */
+export const TOP_NAV: NavItem[] = [
+  byRoute('today'),
+  byRoute('todos'),
+  byRoute('week'),
+  byRoute('school'),
+  byRoute('goals'),
+  { route: 'more', label: 'Mehr', path: PATHS.more, icon: Ellipsis, alsoActive: MORE_ROUTES.filter((r) => r !== 'goals') },
+];
+
+/** Einträge im Aufklappmenü "Mehr" (Desktop). */
+export const TOP_MORE_ITEMS: NavItem[] = MORE_ROUTES.filter((r) => r !== 'goals').map(byRoute);
+
 export function isActive(item: NavItem, current: RouteName): boolean {
   return item.route === current || !!item.alsoActive?.includes(current);
 }

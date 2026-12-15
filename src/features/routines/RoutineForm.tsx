@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { routineDraft, type RoutineInput } from '../../domain/factories';
 import { PRIORITY_LABEL } from '../../domain/labels';
 import { routineSource } from '../../domain/sources';
-import { toMinutes } from '../../domain/time';
+import { formatDateShort, toDateKey, toMinutes } from '../../domain/time';
+import { MAX_ROUTINE_WEEKS, nextRoutineDates } from '../../services/planner/routineRepeat';
 import type { DayStateDefinition, Priority, Routine } from '../../domain/types';
 import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../ui/Button';
@@ -19,6 +20,8 @@ function inherited(state: DayStateDefinition, categoryId: string): boolean {
   return state.categoryRules[categoryId] ?? state.defaultActive;
 }
 
+type IntervalChoice = '1' | '2' | '3' | 'n';
+
 export function RoutineForm({ routine, onClose }: { routine?: Routine; onClose: () => void }) {
   const settings = useAppStore((s) => s.settings);
   const { addRoutine, updateRoutine, removeRoutine, setStateSourceRule } = useAppStore.getState();
@@ -32,12 +35,36 @@ export function RoutineForm({ routine, onClose }: { routine?: Routine; onClose: 
     return Object.fromEntries(settings.dayStates.filter((s) => key in s.sourceRules).map((s) => [s.id, s.sourceRules[key]]));
   });
 
+  // Wochen-Intervall: "Eigene" bleibt gewählt, solange das Feld offen ist (auch bei 2 oder 3).
+  const [customWeeks, setCustomWeeks] = useState(() => (routine?.everyWeeks ?? 1) > 3);
+  const weeks = Math.max(1, Math.round(draft.everyWeeks ?? 1));
+  const choice: IntervalChoice = customWeeks ? 'n' : weeks === 2 ? '2' : weeks === 3 ? '3' : weeks > 3 ? 'n' : '1';
+  const interval = weeks;
+  const weekStartsOn = settings.ui.weekStartsOn;
+  /** Erster passender Tag ab heute – Vorschlag für "nächster Termin am". */
+  const suggestAnchor = (days: Routine['weekdays']) => nextRoutineDates({ weekdays: days }, toDateKey(new Date()), 1, weekStartsOn)[0] ?? toDateKey(new Date());
+  const setWeeks = (n: number) => {
+    const v = Math.min(MAX_ROUTINE_WEEKS, Math.max(2, Math.round(n) || 2));
+    setDraft((d) => ({ ...d, everyWeeks: v, anchorDate: d.anchorDate ?? suggestAnchor(d.weekdays) }));
+  };
+  const chooseInterval = (c: IntervalChoice) => {
+    setCustomWeeks(c === 'n');
+    if (c === '1') setDraft((d) => ({ ...d, everyWeeks: undefined, anchorDate: undefined }));
+    else if (c === 'n') setWeeks(weeks > 1 ? weeks : 4);
+    else setWeeks(Number(c));
+  };
+  const upcoming = interval > 1 && draft.anchorDate ? nextRoutineDates({ ...draft, everyWeeks: interval }, toDateKey(new Date()), 3, weekStartsOn) : [];
+
   const timeError = toMinutes(draft.end) <= toMinutes(draft.start);
-  const valid = draft.name.trim() && draft.weekdays.length > 0 && !timeError;
+  const valid = draft.name.trim() && draft.weekdays.length > 0 && !timeError && (interval === 1 || !!draft.anchorDate);
 
   const save = () => {
     if (!valid) return;
-    const next = { ...draft, name: draft.name.trim() };
+    const next: RoutineInput = { ...draft, name: draft.name.trim() };
+    if (interval === 1) {
+      next.everyWeeks = undefined;
+      next.anchorDate = undefined;
+    }
     const id = routine ? routine.id : addRoutine(next);
     if (routine) updateRoutine(routine.id, next);
     const key = routineSource(id);
@@ -79,6 +106,41 @@ export function RoutineForm({ routine, onClose }: { routine?: Routine; onClose: 
         <Field label="Wochentage">
           <WeekdayPicker value={draft.weekdays} onChange={(v) => set('weekdays', v)} weekStartsOn={settings.ui.weekStartsOn} />
         </Field>
+
+        <div className="space-y-3">
+          <Field label="Wie oft?">
+            <Segmented<IntervalChoice>
+              size="sm"
+              value={choice}
+              onChange={chooseInterval}
+              options={[
+                { value: '1', label: 'Jede Woche' },
+                { value: '2', label: 'Alle 2 Wochen' },
+                { value: '3', label: 'Alle 3 Wochen' },
+                { value: 'n', label: 'Eigene' },
+              ]}
+            />
+          </Field>
+          {interval > 1 || choice === 'n' ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {choice === 'n' && (
+                <Field label="Alle … Wochen">
+                  <NumberInput value={draft.everyWeeks ?? 4} min={2} max={MAX_ROUTINE_WEEKS} onChange={(v) => setWeeks(v)} suffix="Wochen" />
+                </Field>
+              )}
+              <Field
+                label="Nächster Termin am"
+                hint={
+                  upcoming.length > 0
+                    ? `Die Woche dieses Datums ist eine Woche mit Termin. Danach: ${upcoming.map((d) => formatDateShort(d)).join(' · ')}.`
+                    : 'Wähle ein Datum – die Woche dieses Tages ist eine Woche mit Termin.'
+                }
+              >
+                <DateInput value={draft.anchorDate ?? ''} onChange={(v) => set('anchorDate', v || undefined)} />
+              </Field>
+            </div>
+          ) : null}
+        </div>
 
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           <Field label="Beginn">

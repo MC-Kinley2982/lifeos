@@ -1,13 +1,16 @@
 import { useMemo } from 'react';
-import { Languages, Shuffle, Sparkles } from 'lucide-react';
+import { Shuffle, Sparkles } from 'lucide-react';
 import { hrefFor, PATHS } from '../../app/router';
 import type { DateKey } from '../../domain/types';
 import { dueCards, newCardsForToday } from '../../services/vocab/leitner';
 import { useAppStore } from '../../store/useAppStore';
 import { Card } from '../../ui/Card';
 
-/** Vokabeln auf der Heute-Seite: immer da, sobald es Decks gibt – „x fällig · y neu“ plus Lernen / Alle lernen. */
-export function VocabTodayCard({ today }: { today: DateKey }) {
+/**
+ * Schnellzugriff-Kachel „Vokabeln“: immer da, sobald es Decks gibt – „x fällig · y neu“.
+ * „Lernen“ startet direkt die Einheit (alles Fällige), „Alle lernen“ mischt alle Karten.
+ */
+export function VocabTodayCard({ today, className }: { today: DateKey; className?: string }) {
   const decks = useAppStore((s) => s.vocabDecks);
   const cards = useAppStore((s) => s.vocabCards);
   const { due, fresh } = useMemo(
@@ -21,32 +24,31 @@ export function VocabTodayCard({ today }: { today: DateKey }) {
   const nothingToDo = due + fresh === 0;
 
   return (
-    <Card className="flex flex-wrap items-center gap-3">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-violet-500/15 text-violet-200">
-        <Languages size={19} />
-      </span>
-      <a href={hrefFor(PATHS.vocab())} className="min-w-[10rem] flex-1">
-        <span className="block text-[15px] font-semibold tracking-tight">Vokabeln</span>
-        <span className="block whitespace-nowrap text-xs text-ink-muted">
-          {due} fällig · {fresh} neu{nothingToDo ? ' – für heute alles gelernt ✓' : ''}
-        </span>
-      </a>
-      <div className="flex w-full shrink-0 items-center gap-2 sm:w-auto">
-        {cards.length > 0 && (
-          <a
-            href={hrefFor(`${PATHS.vocab()}/alle`)}
-            className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl border sm:flex-none border-line bg-surface px-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-white"
-          >
-            <Shuffle size={14} /> Alle lernen
-          </a>
-        )}
+    <Card className={className}>
+      <div className="flex items-start justify-between gap-3">
+        <a href={hrefFor(PATHS.vocab())} className="min-w-0">
+          <p className="eyebrow">Vokabeln</p>
+          <p className="mt-2 flex items-baseline gap-2">
+            <span className="text-4xl font-semibold tracking-tight tabular">{due}</span>
+            <span className="text-sm text-ink-muted">fällig · {fresh} neu</span>
+          </p>
+          <p className="mt-1 text-xs text-ink-faint">{nothingToDo ? 'Für heute alles gelernt ✓' : `${decks.length} ${decks.length === 1 ? 'Deck' : 'Decks'}`}</p>
+        </a>
         <a
           href={hrefFor(`${PATHS.vocab()}/lernen`)}
-          className={`inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl sm:flex-none bg-gradient-to-br from-violet-500 to-indigo-500 px-3.5 text-sm font-medium text-white shadow-lg shadow-violet-900/30 ${nothingToDo ? 'opacity-60' : ''}`}
+          className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-cyan-300 to-teal-300 px-4 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-900/30 transition active:scale-95 hover:brightness-110 ${nothingToDo ? 'opacity-60' : ''}`}
         >
-          <Sparkles size={14} /> Lernen
+          <Sparkles size={15} /> Lernen
         </a>
       </div>
+      {cards.length > 0 && (
+        <a
+          href={hrefFor(`${PATHS.vocab()}/alle`)}
+          className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-white/[0.03] px-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+        >
+          <Shuffle size={14} /> Alle lernen
+        </a>
+      )}
     </Card>
   );
 }

@@ -4,6 +4,7 @@ import { mealSource, routineSource } from '../../domain/sources';
 import { formatDateShort, getWeekday, isDateInRange } from '../../domain/time';
 import type { DateKey, DayStateDefinition } from '../../domain/types';
 import { isSourceActive, resolveDayState } from '../../services/planner';
+import { routineOccursOn } from '../../services/planner/routineRepeat';
 import { usePlannerData } from '../../store/hooks';
 import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../ui/Button';
@@ -22,7 +23,7 @@ export function DayStateSheet({ date, onClose }: { date: DateKey; onClose: () =>
   const pausedFor = (state: DayStateDefinition): string[] => {
     const names: string[] = [];
     for (const r of data.routines) {
-      if (!r.enabled || !r.weekdays.includes(weekday) || !isDateInRange(date, r.validFrom, r.validUntil)) continue;
+      if (!r.enabled || !routineOccursOn(r, date, data.settings.ui.weekStartsOn) || !isDateInRange(date, r.validFrom, r.validUntil)) continue;
       if (!isSourceActive(state, routineSource(r.id), r.categoryId)) names.push(r.name);
     }
     for (const m of data.settings.meals) {

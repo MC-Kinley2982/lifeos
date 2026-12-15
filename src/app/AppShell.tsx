@@ -1,18 +1,21 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { SyncIndicator } from '../features/cloud/SyncIndicator';
+import { useNow } from '../store/hooks';
 import { useCloud } from '../store/cloud';
 import { useAppStore } from '../store/useAppStore';
+import { BackgroundCanvas } from '../ui/BackgroundCanvas';
 import { cn } from '../ui/cn';
-import { isActive, MOBILE_NAV, NAV_ITEMS } from './navigation';
-import { hrefFor, type RouteName } from './router';
+import { isActive, MOBILE_NAV, TOP_MORE_ITEMS, TOP_NAV } from './navigation';
+import { hrefFor, PATHS, type RouteName } from './router';
 
 export function Logo({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
       <defs>
         <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#a78bfa" />
-          <stop offset="1" stopColor="#6366f1" />
+          <stop offset="0" stopColor="#5ee7ff" />
+          <stop offset="1" stopColor="#2dd4bf" />
         </linearGradient>
       </defs>
       <circle cx="256" cy="256" r="150" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="56" />
@@ -22,47 +25,113 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
+/** Aufklappmenü hinter "Mehr" im Pillen-Menü. */
+function MoreMenu({ route, children }: { route: RouteName; children: (close: () => void) => ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const item = TOP_NAV[TOP_NAV.length - 1];
+  const active = isActive(item, route);
+
+  useEffect(() => setOpen(false), [route]);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [open]);
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className={cn(
+          'flex h-9 items-center gap-1 rounded-full px-4 text-sm font-medium transition-colors',
+          active ? 'bg-accent-soft text-slate-950' : 'text-ink-muted hover:text-ink',
+        )}
+      >
+        Mehr <ChevronDown size={14} className={cn('transition-transform', open && 'rotate-180')} />
+      </button>
+      {open && (
+        <div role="menu" className="panel absolute right-0 z-50 mt-2 w-52 animate-pop rounded-2xl border border-line-strong bg-surface-2/95 p-1.5 shadow-2xl shadow-black/50 backdrop-blur-xl">
+          {children(() => setOpen(false))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AppShell({ route, children }: { route: RouteName; children: ReactNode }) {
   const name = useAppStore((s) => s.settings.profile.name);
   const cloudOn = useCloud((s) => s.mode !== 'off');
+  const now = useNow();
+  const animated = useAppStore((s) => s.settings.ui.animatedBackground !== false);
 
   return (
-    <div className="min-h-dvh lg:flex">
-      {/* Desktop-Sidebar */}
-      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-line bg-surface/40 px-4 py-6 backdrop-blur lg:flex">
-        <div className="mb-8 flex items-center gap-2.5 px-2">
-          <Logo className="h-8 w-8" />
-          <div>
-            <div className="text-[15px] font-semibold tracking-tight">LifeOS</div>
-            <div className="text-[11px] text-ink-faint">{name ? `Hallo, ${name}` : 'Personal Life Planner'}</div>
-          </div>
-        </div>
-        <nav className="flex flex-col gap-1">
-          {NAV_ITEMS.map((item) => {
-            const active = isActive(item, route);
-            const Icon = item.icon;
-            return (
+    <div className="relative min-h-dvh">
+      {animated && <BackgroundCanvas />}
+      {/* Oberes Pillen-Menü (Desktop) */}
+      <header className="sticky top-0 z-40 hidden border-b border-line bg-bg/70 backdrop-blur-xl lg:block">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-10">
+          <a href={hrefFor(PATHS.today)} className="flex items-center gap-2.5">
+            <Logo className="h-7 w-7" />
+            <span className="text-[17px] font-bold tracking-tight">LifeOS</span>
+          </a>
+          <nav aria-label="Hauptmenü" className="mx-auto flex items-center gap-1 rounded-full border border-line-strong bg-surface/60 p-1 backdrop-blur">
+            {TOP_NAV.slice(0, -1).map((item) => (
               <a
                 key={item.route}
                 href={hrefFor(item.path)}
+                aria-current={isActive(item, route) ? 'page' : undefined}
                 className={cn(
-                  'group flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors',
-                  active ? 'bg-white/[0.07] text-ink' : 'text-ink-muted hover:bg-white/[0.04] hover:text-ink',
+                  'flex h-9 items-center rounded-full px-4 text-sm font-medium transition-colors',
+                  isActive(item, route) ? 'bg-accent-soft text-slate-950' : 'text-ink-muted hover:text-ink',
                 )}
               >
-                <Icon size={17} className={cn(active ? 'text-violet-300' : 'text-ink-faint group-hover:text-ink-muted')} />
                 {item.label}
               </a>
-            );
-          })}
-        </nav>
-        <div className="mt-auto px-2 text-[11px] leading-relaxed text-ink-faint">
-          {cloudOn ? <SyncIndicator /> : 'Alle Daten bleiben lokal auf diesem Gerät.'}
+            ))}
+            <MoreMenu route={route}>
+              {(close) =>
+                TOP_MORE_ITEMS.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <a
+                      key={item.route}
+                      role="menuitem"
+                      href={hrefFor(item.path)}
+                      onClick={close}
+                      className={cn('flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors', isActive(item, route) ? 'bg-white/[0.08] text-ink' : 'text-ink-muted hover:bg-white/[0.05] hover:text-ink')}
+                    >
+                      <Icon size={16} className="text-accent-soft" />
+                      {item.label}
+                    </a>
+                  );
+                })
+              }
+            </MoreMenu>
+          </nav>
+          <div className="flex min-w-0 items-center gap-4 text-xs text-ink-muted">
+            {cloudOn && <SyncIndicator />}
+            <span className="whitespace-nowrap tabular">
+              {name ? `${name} · ` : ''}
+              {now.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' })}
+            </span>
+          </div>
         </div>
-      </aside>
+      </header>
 
       {/* Inhalt */}
-      <main className="pt-safe min-w-0 flex-1">
+      <main className="pt-safe relative z-10 min-w-0">
         {/* Mobil: schmale Leiste mit Sync-Status (nur wenn die Cloud eingerichtet ist) */}
         {cloudOn && (
           <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-bg/80 px-4 py-2 backdrop-blur-xl lg:hidden">
@@ -72,7 +141,7 @@ export function AppShell({ route, children }: { route: RouteName; children: Reac
             <SyncIndicator />
           </div>
         )}
-        <div className="mx-auto w-full max-w-6xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-10 lg:pb-16">{children}</div>
+        <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-8 lg:pb-16">{children}</div>
       </main>
 
       {/* Mobile Bottom-Navigation */}
@@ -87,8 +156,8 @@ export function AppShell({ route, children }: { route: RouteName; children: Reac
                 href={hrefFor(item.path)}
                 className={cn('flex h-16 flex-1 flex-col items-center justify-center gap-1 text-[10px] font-medium transition-colors', active ? 'text-ink' : 'text-ink-faint')}
               >
-                <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-violet-500/20')}>
-                  <Icon size={19} className={active ? 'text-violet-200' : ''} />
+                <span className={cn('flex h-7 w-12 items-center justify-center rounded-full transition-colors', active && 'bg-accent/20')}>
+                  <Icon size={19} className={active ? 'text-accent-ink' : ''} />
                 </span>
                 {item.label}
               </a>

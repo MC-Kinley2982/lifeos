@@ -205,6 +205,8 @@ export interface UiSettings {
   hideCompletedTodos: boolean;
   /** Schnelleingabe erkennt Tag, Uhrzeit, Dauer, Wiederholung und Wichtigkeit im Text ("morgen 17 Uhr …"). */
   smartQuickAdd: boolean;
+  /** Bewegter Hintergrund (Partikel-Netz + Wellen). Ohne Angabe = an; spart Akku, wenn aus. */
+  animatedBackground?: boolean;
   /** Sortierung der To-do-Liste: nach Wichtigkeit (Standard) oder nach Frist. */
   todoSort: 'priority' | 'deadline';
 }
@@ -360,6 +362,10 @@ export interface Routine {
   validUntil?: DateKey;
   /** Zeit zählt automatisch auf dieses Ziel ein. */
   goalId?: ID;
+  /** Nur jede n-te Woche (Standard/leer = jede Woche). Braucht `anchorDate`, sonst gilt "jede Woche". */
+  everyWeeks?: number;
+  /** Ein Datum in einer Woche, in der die Routine stattfindet (z. B. der nächste Termin). */
+  anchorDate?: DateKey;
   createdAt: ISODateTime;
   updatedAt: ISODateTime;
 }
