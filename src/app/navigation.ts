@@ -1,4 +1,4 @@
-import { CalendarDays, CalendarClock, ChartColumn, Ellipsis, GraduationCap, Languages, ListChecks, ListTodo, Repeat, Settings, Sun, Target, type LucideIcon } from 'lucide-react';
+import { Activity, CalendarDays, CalendarClock, ChartColumn, Ellipsis, GraduationCap, Languages, ListChecks, ListTodo, Repeat, Settings, Sun, Target, type LucideIcon } from 'lucide-react';
 import { PATHS, type RouteName } from './router';
 
 export interface NavItem {
@@ -20,6 +20,7 @@ export const NAV_ITEMS: NavItem[] = [
   { route: 'events', label: 'Termine', path: PATHS.events, icon: CalendarClock },
   { route: 'routines', label: 'Routinen', path: PATHS.routines, icon: Repeat },
   { route: 'vocab', label: 'Vokabeln', path: PATHS.vocab(), icon: Languages },
+  { route: 'training', label: 'Training', path: PATHS.training(), icon: Activity },
   { route: 'review', label: 'Rückblick', path: PATHS.review(), icon: ChartColumn },
   { route: 'settings', label: 'Mein Alltag', path: PATHS.settings(), icon: Settings },
 ];
@@ -27,7 +28,7 @@ export const NAV_ITEMS: NavItem[] = [
 const byRoute = (r: RouteName) => NAV_ITEMS.find((i) => i.route === r)!;
 
 /** Bereiche, die mobil unter "Mehr" liegen. */
-export const MORE_ROUTES: RouteName[] = ['tasks', 'goals', 'events', 'routines', 'vocab', 'review', 'settings'];
+export const MORE_ROUTES: RouteName[] = ['tasks', 'goals', 'events', 'routines', 'vocab', 'training', 'review', 'settings'];
 
 /**
  * Mobile Bottom-Navigation: die im Alltag meistgenutzten Bereiche + "Mehr".

@@ -28,6 +28,8 @@ import type {
   Task,
   TimeHHMM,
   TimetableEntry,
+  TrainingPlanDay,
+  TrainingSettings,
   VocabSettings,
   Weekday,
 } from './types';
@@ -251,6 +253,23 @@ export function defaultVocabSettings(): VocabSettings {
   return { intervals: [1, 3, 7, 14, 30], wrongTo: 'first', sessionLimit: 0 };
 }
 
+/** Wochenplan fürs Lauftraining (Garmin-Coach-Plan + Vereinssport) – auf der Training-Seite änderbar. */
+export function defaultTrainingPlan(): TrainingPlanDay[] {
+  return [
+    { weekday: 0, title: 'Garmin-Lauf (meist Intervalle)', intensity: 'hard', kind: 'run' },
+    { weekday: 1, title: 'Fußball draußen 17:30–19:30', intensity: 'hard', kind: 'sport' },
+    { weekday: 2, title: 'Garmin-Lauf locker/Crescendo + Schulsport', intensity: 'medium', kind: 'run' },
+    { weekday: 3, title: 'Hallenfußball 20–21:30', intensity: 'medium', kind: 'sport' },
+    { weekday: 4, title: 'Spikeball 20–22', intensity: 'hard', kind: 'sport' },
+    { weekday: 5, title: 'Langer Lauf (60→80 min)', intensity: 'long', kind: 'run' },
+    { weekday: 6, title: 'Ruhetag', intensity: 'rest', kind: 'sport' },
+  ];
+}
+
+export function defaultTrainingSettings(): TrainingSettings {
+  return { plan: defaultTrainingPlan(), raceName: 'Halbmarathon', raceDate: '2027-02-27' };
+}
+
 /** Übliche Notenarten – Namen und Gewichte sind in den Schul-Einstellungen frei änderbar. */
 export function defaultGradeTypes(): GradeType[] {
   return [
@@ -297,6 +316,7 @@ export function createDefaultSettings(name = ''): Settings {
     planning: defaultPlanningSettings(),
     school: defaultSchoolSettings(),
     vocab: defaultVocabSettings(),
+    training: defaultTrainingSettings(),
     ui: { weekStartsOn: 0, hideCompletedTodos: false, smartQuickAdd: true, todoSort: 'priority' },
     integrations: defaultIntegrationSettings(),
   };

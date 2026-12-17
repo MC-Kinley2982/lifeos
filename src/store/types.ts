@@ -33,6 +33,9 @@ import type {
   TaskSchedule,
   TimetableEntry,
   Todo,
+  TrainingCheckin,
+  TrainingPlanDay,
+  TrainingSettings,
   UiSettings,
   UserProfile,
   Vacation,
@@ -80,6 +83,8 @@ export interface AppData {
   vocabCards: VocabCard[];
   /** Rechnerzeit pro Tag aus dem Focus Co-Pilot – wird nur von dort geschrieben (Cloud), nie in der App bearbeitet. */
   focusDays: FocusDay[];
+  /** Tägliche Garmin-Check-ins (ein Eintrag pro Tag, id = Datum). */
+  trainingCheckins: TrainingCheckin[];
 }
 
 export type BlockOwner = { kind: 'homework'; id: ID } | { kind: 'exam'; id: ID };
@@ -231,6 +236,14 @@ export interface VocabActions {
   resetVocabCard(id: ID): void;
 }
 
+export interface TrainingActions {
+  /** Check-in für einen Tag speichern (ersetzt einen vorhandenen Eintrag desselben Tages). */
+  saveTrainingCheckin(input: Omit<TrainingCheckin, 'id' | 'createdAt' | 'updatedAt'>): void;
+  removeTrainingCheckin(date: DateKey): void;
+  updateTrainingSettings(patch: Partial<TrainingSettings>): void;
+  updateTrainingPlanDay(weekday: Weekday, patch: Partial<Omit<TrainingPlanDay, 'weekday'>>): void;
+}
+
 export interface DataActions {
   completeOnboarding(opts: { name: string; withExample: boolean; today: DateKey }): void;
   exportData(): string;
@@ -252,6 +265,7 @@ export type AppState = AppData &
   DailyActions &
   SchoolActions &
   VocabActions &
+  TrainingActions &
   DataActions;
 
 export type SliceCreator<T> = StateCreator<AppState, [['zustand/persist', unknown]], [], T>;

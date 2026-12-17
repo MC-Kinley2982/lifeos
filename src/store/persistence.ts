@@ -1,5 +1,5 @@
-import { CATEGORY_IDS, createDefaultSettings, defaultSchoolSettings, STATE_IDS } from '../domain/defaults';
-import type { Exam, Homework, Routine, SchoolSettings, Settings, Todo } from '../domain/types';
+import { CATEGORY_IDS, createDefaultSettings, defaultSchoolSettings, defaultTrainingSettings, STATE_IDS } from '../domain/defaults';
+import type { Exam, Homework, Routine, SchoolSettings, Settings, Todo, TrainingCheckin, TrainingSettings } from '../domain/types';
 import { isFocusDay } from '../services/focus/days';
 import { MAX_ROUTINE_WEEKS } from '../services/planner/routineRepeat';
 import { GOAL_SESSION_DESCRIPTION } from './slices/tasksSlice';
@@ -23,6 +23,7 @@ export const DATA_KEYS = [
   'vocabDecks',
   'vocabCards',
   'focusDays',
+  'trainingCheckins',
 ] as const;
 
 export function pickData(state: AppState): AppData {
@@ -44,6 +45,7 @@ export function pickData(state: AppState): AppData {
     vocabDecks: state.vocabDecks,
     vocabCards: state.vocabCards,
     focusDays: state.focusDays,
+    trainingCheckins: state.trainingCheckins,
   };
 }
 
@@ -66,6 +68,7 @@ export function emptyData(): AppData {
     vocabDecks: [],
     vocabCards: [],
     focusDays: [],
+    trainingCheckins: [],
   };
 }
 
@@ -93,6 +96,24 @@ function normalizeRoutineInterval(r: Routine): Routine {
   return { ...rest, everyWeeks: Math.min(n, MAX_ROUTINE_WEEKS), anchorDate };
 }
 
+/** Trainings-Einstellungen ergänzen: Wochenplan immer mit genau einem Eintrag je Wochentag. */
+function normalizeTraining(raw: Partial<TrainingSettings> | undefined): TrainingSettings {
+  const d = defaultTrainingSettings();
+  if (!raw || typeof raw !== 'object') return d;
+  const stored = Array.isArray(raw.plan) ? raw.plan : [];
+  const plan = d.plan.map((def) => {
+    const p = stored.find((x) => x && x.weekday === def.weekday);
+    return p ? { ...def, ...p, weekday: def.weekday } : def;
+  });
+  return { ...d, ...raw, plan };
+}
+
+const DATE_KEY_RE = /^\d{4}-\d{2}-\d{2}$/;
+function isTrainingCheckin(c: unknown): c is TrainingCheckin {
+  const x = c as Partial<TrainingCheckin> | null;
+  return !!x && typeof x === 'object' && typeof x.date === 'string' && DATE_KEY_RE.test(x.date) && typeof x.readiness === 'number';
+}
+
 /**
  * Ergänzt fehlende Felder mit Standardwerten.
  * So bleiben alte gespeicherte Daten gültig, wenn spätere Versionen neue Einstellungen einführen.
@@ -117,6 +138,7 @@ export function normalizeData(raw: Partial<AppData> | undefined): AppData {
       energyRequirement: { ...d.planning.energyRequirement, ...s.planning?.energyRequirement },
     },
     school: normalizeSchool(s.school, routines),
+    training: normalizeTraining(s.training),
     vocab: { ...d.vocab, ...s.vocab, intervals: Array.isArray(s.vocab?.intervals) && s.vocab.intervals.length ? s.vocab.intervals : d.vocab.intervals },
     ui: { ...d.ui, ...s.ui },
     integrations: {
@@ -153,6 +175,7 @@ export function normalizeData(raw: Partial<AppData> | undefined): AppData {
     vocabDecks: arr(raw.vocabDecks),
     vocabCards: arr(raw.vocabCards),
     focusDays: arr(raw.focusDays).filter(isFocusDay),
+    trainingCheckins: arr(raw.trainingCheckins).filter(isTrainingCheckin),
   };
 }
 
@@ -173,6 +196,7 @@ const OLD_DEFAULT_MIN_BLOCK = 15;
  *          Erkennung. Alles kommt über Standardwerte in normalizeData dazu – keine Umwandlung nötig.
  * V6 → V7: Vokabeln (Sammlungen `vocabDecks` und `vocabCards`, Einstellungen `settings.vocab`) –
  *          ebenfalls nur neue Standardwerte.
+ * (ohne neue Version) Training: Sammlung `trainingCheckins` und `settings.training` (Wochenplan) – nur Standardwerte.
  * (ohne neue Version) Rechnerzeit aus dem Focus Co-Pilot: Sammlung `focusDays`, optional `goal.focusMatch` –
  *          alles optional, kommt über normalizeData dazu.
  */

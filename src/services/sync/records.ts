@@ -23,6 +23,7 @@ export const LIST_COLLECTIONS = [
   'vocabDecks',
   'vocabCards',
   'focusDays',
+  'trainingCheckins',
 ] as const;
 
 type ListCollection = (typeof LIST_COLLECTIONS)[number];
@@ -112,6 +113,7 @@ export interface DataSummary {
   todos: number;
   grades: number;
   vocabCards: number;
+  trainingCheckins: number;
 }
 
 export function summarize(data: AppData): DataSummary {
@@ -126,5 +128,6 @@ export function summarize(data: AppData): DataSummary {
     todos: data.todos.length,
     grades: data.grades.length,
     vocabCards: data.vocabCards.length,
+    trainingCheckins: data.trainingCheckins.length,
   };
 }

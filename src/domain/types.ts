@@ -342,6 +342,7 @@ export interface Settings {
   planning: PlanningSettings;
   school: SchoolSettings;
   vocab: VocabSettings;
+  training: TrainingSettings;
   ui: UiSettings;
   integrations: IntegrationSettings;
 }
@@ -889,4 +890,56 @@ export interface DaySchedule {
   /** So viel Zeit muss an diesem Tag frei bleiben (Einstellung bzw. "Mehr Freizeit"-Wunsch). */
   requiredFreeMin: number;
   scheduledTaskMin: number;
+}
+
+// ─────────────────────────────────────────────────────────────
+// Training (Garmin-Check-in mit Ampel – Werte werden von Hand eingetragen)
+// ─────────────────────────────────────────────────────────────
+
+export type TrainingIntensity = 'easy' | 'medium' | 'hard' | 'long' | 'rest';
+/** Laufen (Garmin-Coach-Plan) oder anderer Sport (Fußball, Spikeball …). */
+export type TrainingKind = 'run' | 'sport';
+
+export interface TrainingPlanDay {
+  weekday: Weekday;
+  title: string;
+  intensity: TrainingIntensity;
+  kind: TrainingKind;
+}
+
+export interface TrainingSettings {
+  /** Wochenplan, ein Eintrag je Wochentag (0 = Montag). */
+  plan: TrainingPlanDay[];
+  /** Wettkampf, auf den hintrainiert wird (für den Countdown). */
+  raceName: string;
+  raceDate?: DateKey;
+  /** Training-Kachel wurde einmalig auf die Heute-Seite gelegt (danach entscheidet der Nutzer). */
+  widgetAdded?: boolean;
+}
+
+export type LegsFeeling = 'good' | 'ok' | 'heavy';
+export type TrafficLight = 'green' | 'yellow' | 'red';
+
+/** Täglicher Check-in mit den Werten der Garmin-Uhr. Ein Eintrag pro Tag (id = Datum). */
+export interface TrainingCheckin {
+  id: DateKey;
+  date: DateKey;
+  /** Trainingsbereitschaft 0–100. */
+  readiness: number;
+  /** HRV der letzten Nacht in ms. */
+  hrv?: number;
+  /** 7-Tage-Durchschnitt der HRV in ms (von der Uhr; ohne Angabe aus den letzten Check-ins berechnet). */
+  hrvAvg?: number;
+  bodyBattery?: number;
+  sleepMin?: number;
+  sleepScore?: number;
+  legs: LegsFeeling;
+  sick: boolean;
+  pain: boolean;
+  plannedTitle: string;
+  plannedIntensity: TrainingIntensity;
+  plannedKind: TrainingKind;
+  note?: string;
+  createdAt: ISODateTime;
+  updatedAt: ISODateTime;
 }

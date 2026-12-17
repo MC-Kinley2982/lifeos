@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { formatDateShort, minutesSinceMidnight, toDateKey } from '../../domain/time';
 import type { DateKey, Exam, Homework, ID, Task } from '../../domain/types';
 import { useDaySchedule, useEnergy, useGoalProgress, useNow } from '../../store/hooks';
@@ -14,8 +14,10 @@ import { HomeworkForm } from '../school/HomeworkForm';
 import { SchoolTodayCard } from '../school/SchoolTodayCard';
 import { TaskForm } from '../tasks/TaskForm';
 import { TodayTodosCard } from '../todos/TodayTodosCard';
+import { TrainingTodayCard } from '../training/TrainingTodayCard';
 import { VocabTodayCard } from '../vocab/VocabTodayCard';
-import { normalizeLayout } from '../../services/widgets/layout';
+import { insertWidget, normalizeLayout } from '../../services/widgets/layout';
+import { useCloud } from '../../store/cloud';
 import { Briefing } from './Briefing';
 import { CaptureBar } from './CaptureBar';
 import { DayHeader, DayStats } from './DayHeader';
@@ -50,6 +52,17 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
   const layout = useMemo(() => normalizeLayout(storedLayout), [storedLayout]);
   const updateUi = useAppStore((s) => s.updateUi);
   const vacation = useAppStore((s) => s.vacations.find((v) => v.startDate <= date && date <= v.endDate));
+  const trainingWidgetAdded = useAppStore((s) => !!s.settings.training.widgetAdded);
+  const updateTrainingSettings = useAppStore((s) => s.updateTrainingSettings);
+  const cloudReady = useCloud((s) => s.ready && !s.linkDecision);
+
+  // Neue Training-Kachel einmalig auch in eine selbst angepasste Anordnung legen (danach entscheidest du selbst).
+  // Erst nach dem Cloud-Abgleich, damit keine älteren Einstellungen die aus der Cloud überschreiben.
+  useEffect(() => {
+    if (!cloudReady || trainingWidgetAdded) return;
+    if (storedLayout) updateUi({ todayWidgets: insertWidget(normalizeLayout(storedLayout), 'training', ['now', 'briefing']) });
+    updateTrainingSettings({ widgetAdded: true });
+  }, [cloudReady, trainingWidgetAdded, storedLayout, updateUi, updateTrainingSettings]);
 
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [editing, setEditing] = useState<Task | null>(null);
@@ -109,6 +122,8 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
               return <TodayTodosCard date={date} today={today} />;
             case 'vocab':
               return isToday ? <VocabTodayCard today={today} /> : null;
+            case 'training':
+              return isToday ? <TrainingTodayCard today={today} /> : null;
             case 'goals':
               return <GoalRings goals={goals} progress={progress} freeMin={shownFree} freeLabel={isToday ? 'frei heute' : 'frei'} />;
             case 'tasks':

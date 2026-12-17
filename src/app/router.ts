@@ -4,7 +4,7 @@ import { useMemo, useSyncExternalStore } from 'react';
  * Minimaler Hash-Router (#/woche, #/tag/2026-10-03 …).
  * Hash-Routing funktioniert ohne Server-Konfiguration und zuverlässig als PWA auf dem iPhone.
  */
-export type RouteName = 'today' | 'day' | 'todos' | 'week' | 'school' | 'tasks' | 'goals' | 'events' | 'routines' | 'vocab' | 'review' | 'settings' | 'more';
+export type RouteName = 'today' | 'day' | 'todos' | 'week' | 'school' | 'tasks' | 'goals' | 'events' | 'routines' | 'vocab' | 'training' | 'review' | 'settings' | 'more';
 
 export interface Route {
   name: RouteName;
@@ -24,6 +24,7 @@ const SEGMENT_TO_ROUTE: Record<string, RouteName> = {
   termine: 'events',
   routinen: 'routines',
   vokabeln: 'vocab',
+  training: 'training',
   rueckblick: 'review',
   einstellungen: 'settings',
   mehr: 'more',
@@ -40,6 +41,7 @@ export const PATHS = {
   events: '/termine',
   routines: '/routinen',
   vocab: (deckId?: string) => (deckId ? `/vokabeln/${deckId}` : '/vokabeln'),
+  training: (checkin?: boolean) => (checkin ? '/training?checkin=1' : '/training'),
   review: (weekStart?: string) => (weekStart ? `/rueckblick/${weekStart}` : '/rueckblick'),
   settings: (section?: string) => (section ? `/einstellungen/${section}` : '/einstellungen'),
   more: '/mehr',

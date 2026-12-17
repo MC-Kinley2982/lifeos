@@ -1,7 +1,7 @@
 import type { TodayWidgetPlacement } from '../../domain/types';
 
 /** Alle Widgets der Heute-Seite. Neue Bereiche: hier eintragen und in TodayPage rendern. */
-export const WIDGET_IDS = ['briefing', 'now', 'todos', 'vocab', 'goals', 'tasks', 'school', 'strip', 'stats', 'timeline', 'free'] as const;
+export const WIDGET_IDS = ['briefing', 'now', 'todos', 'vocab', 'training', 'goals', 'tasks', 'school', 'strip', 'stats', 'timeline', 'free'] as const;
 export type WidgetId = (typeof WIDGET_IDS)[number];
 
 export interface WidgetMeta {
@@ -18,6 +18,7 @@ export const WIDGETS: Record<WidgetId, WidgetMeta> = {
   now: { title: 'Jetzt', description: 'Was gerade läuft und was als Nächstes kommt', span: 4, todayOnly: true },
   todos: { title: 'To-dos', description: 'Kleine Liste mit Abhaken und „Neues To-do“', span: 3 },
   vocab: { title: 'Vokabeln', description: 'Fällige Karten, Lernen und Alle lernen', span: 3, todayOnly: true },
+  training: { title: 'Training', description: 'Ampel vom Garmin-Check-in oder „Check-in machen“', span: 3, todayOnly: true },
   goals: { title: 'Ziele', description: 'Ringe mit dem Fortschritt deiner Ziele', span: 2 },
   tasks: { title: 'Aufgaben', description: 'Aufgaben des Tages mit Fortschritt', span: 3 },
   school: { title: 'Schule', description: 'Fächer, Hausaufgaben und nahe Tests', span: 3 },
@@ -34,7 +35,7 @@ const MAX_HEIGHT = 1200;
 
 /** Standard-Anordnung: gute Reihenfolge am Handy (von oben nach unten) und sechs Spalten am Desktop. */
 export function defaultLayout(): TodayWidgetPlacement[] {
-  const order: WidgetId[] = ['briefing', 'now', 'todos', 'vocab', 'goals', 'tasks', 'school', 'strip', 'stats', 'timeline', 'free'];
+  const order: WidgetId[] = ['briefing', 'now', 'training', 'todos', 'vocab', 'goals', 'tasks', 'school', 'strip', 'stats', 'timeline', 'free'];
   return order.map((id) => ({ id, span: id === 'goals' ? 2 : WIDGETS[id].span }));
 }
 
@@ -95,6 +96,18 @@ export function removeWidget(layout: TodayWidgetPlacement[], id: string): TodayW
 export function addWidget(layout: TodayWidgetPlacement[], id: WidgetId): TodayWidgetPlacement[] {
   if (layout.some((p) => p.id === id)) return layout;
   return [...layout, { id, span: WIDGETS[id].span }];
+}
+
+/**
+ * Ein neues Widget in eine vorhandene (selbst angepasste) Anordnung einfügen – direkt hinter `after`
+ * (erstes davon, das vorhanden ist), sonst ganz vorne. Ist es schon da, bleibt alles, wie es ist.
+ */
+export function insertWidget(layout: TodayWidgetPlacement[], id: WidgetId, after: WidgetId[]): TodayWidgetPlacement[] {
+  if (layout.some((p) => p.id === id)) return layout;
+  const anchor = after.map((a) => layout.findIndex((p) => p.id === a)).find((i) => i >= 0) ?? -1;
+  const next = [...layout];
+  next.splice(anchor + 1, 0, { id, span: WIDGETS[id].span });
+  return next;
 }
 
 /** Widgets, die gerade nicht auf der Seite sind. */

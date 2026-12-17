@@ -11,13 +11,15 @@ import { createSchoolSlice } from './slices/schoolSlice';
 import { createSettingsSlice } from './slices/settingsSlice';
 import { createTasksSlice } from './slices/tasksSlice';
 import { createTodosSlice } from './slices/todosSlice';
+import { createTrainingSlice } from './slices/trainingSlice';
 import { createVocabSlice } from './slices/vocabSlice';
 import type { AppData, AppState } from './types';
 
 /**
  * Zentraler App-Store.
  * Bereiche: settings · routines · events · tasks · todos · goals · dailyStates (+ vacations, specialDays)
- * · Schule (subjects, timetable, homework, exams, grades) · Vokabeln (vocabDecks, vocabCards).
+ * · Schule (subjects, timetable, homework, exams, grades) · Vokabeln (vocabDecks, vocabCards)
+ * · Training (trainingCheckins, Wochenplan in settings.training).
  * Persistiert in localStorage; nur Daten werden gespeichert, keine Funktionen.
  * Die Cloud-Synchronisierung (services/sync) liest und ersetzt Daten über diesen Store.
  */
@@ -33,6 +35,7 @@ export const useAppStore = create<AppState>()(
       ...createDailySlice(...a),
       ...createSchoolSlice(...a),
       ...createVocabSlice(...a),
+      ...createTrainingSlice(...a),
       ...createDataSlice(...a),
     }),
     {

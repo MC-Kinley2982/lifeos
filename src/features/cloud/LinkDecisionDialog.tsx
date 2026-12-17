@@ -17,6 +17,7 @@ function SummaryList({ s }: { s: DataSummary }) {
     ['Tests', s.exams],
     ['Noten', s.grades],
     ['Vokabeln', s.vocabCards],
+    ['Check-ins', s.trainingCheckins],
   ];
   return (
     <ul className="mt-2 space-y-0.5 text-xs text-ink-muted">

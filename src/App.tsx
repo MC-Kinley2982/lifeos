@@ -33,6 +33,7 @@ const GoalsPage = lazyPage(() => import('./features/goals/GoalsPage'), 'GoalsPag
 const EventsPage = lazyPage(() => import('./features/events/EventsPage'), 'EventsPage');
 const RoutinesPage = lazyPage(() => import('./features/routines/RoutinesPage'), 'RoutinesPage');
 const VocabPage = lazyPage(() => import('./features/vocab/VocabPage'), 'VocabPage');
+const TrainingPage = lazyPage(() => import('./features/training/TrainingPage'), 'TrainingPage');
 const ReviewPage = lazyPage(() => import('./features/review/ReviewPage'), 'ReviewPage');
 const SettingsPage = lazyPage(() => import('./features/settings/SettingsPage'), 'SettingsPage');
 const MorePage = lazyPage(() => import('./features/more/MorePage'), 'MorePage');
@@ -81,6 +82,8 @@ function Page({ route }: { route: Route }) {
       return <RoutinesPage />;
     case 'vocab':
       return <VocabPage params={route.params} />;
+    case 'training':
+      return <TrainingPage autoCheckin={route.query.get('checkin') === '1'} />;
     case 'review':
       return <ReviewPage weekParam={route.params[0]} />;
     case 'settings':
