@@ -764,6 +764,17 @@ export interface DailyState {
    * (gemessen ab dem Zeitpunkt der Anfrage). Automatisch geplante Dinge werden dafür verschoben.
    */
   freeTarget?: number;
+  /** Training laut Tagesplan ("Synchronisieren" auf der Training-Seite) – ersetzt für diesen Tag den Wochenplan. */
+  training?: SyncedTraining;
+}
+
+export interface SyncedTraining {
+  title: string;
+  intensity: TrainingIntensity;
+  kind: TrainingKind;
+  /** Gefundene Einträge des Tagesplans, z. B. "Fußballtraining 17:00–19:00". */
+  items: string[];
+  syncedAt: ISODateTime;
 }
 
 export interface Vacation {

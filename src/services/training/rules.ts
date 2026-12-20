@@ -1,5 +1,5 @@
 import { addDays, diffDays, getWeekday } from '../../domain/time';
-import type { DateKey, TrafficLight, TrainingCheckin, TrainingIntensity, TrainingKind, TrainingPlanDay, TrainingSettings } from '../../domain/types';
+import type { DateKey, SyncedTraining, TrafficLight, TrainingCheckin, TrainingIntensity, TrainingKind, TrainingPlanDay, TrainingSettings } from '../../domain/types';
 
 /**
  * Ampel für den täglichen Garmin-Check-in – feste Regeln, keine KI.
@@ -40,10 +40,13 @@ export interface PlannedTraining {
   title: string;
   intensity: TrainingIntensity;
   kind: TrainingKind;
+  /** Kommt aus dem Tagesplan ("Synchronisieren") statt aus dem Wochenplan. */
+  synced?: SyncedTraining;
 }
 
-/** Geplantes Training laut Wochenplan für ein Datum. */
-export function plannedFor(settings: TrainingSettings, date: DateKey): PlannedTraining {
+/** Geplantes Training für ein Datum: laut Tagesplan, wenn synchronisiert – sonst laut Wochenplan. */
+export function plannedFor(settings: TrainingSettings, date: DateKey, synced?: SyncedTraining): PlannedTraining {
+  if (synced) return { title: synced.title, intensity: synced.intensity, kind: synced.kind, synced };
   const wd = getWeekday(date);
   const day: TrainingPlanDay | undefined = settings.plan.find((d) => d.weekday === wd);
   return day ? { title: day.title, intensity: day.intensity, kind: day.kind } : { title: 'Ruhetag', intensity: 'rest', kind: 'sport' };

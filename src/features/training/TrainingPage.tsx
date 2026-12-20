@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CalendarRange, ClipboardCheck, History, Info, Pencil, TrendingUp } from 'lucide-react';
+import { CalendarRange, CalendarSync, ClipboardCheck, History, Info, Pencil, TrendingUp } from 'lucide-react';
 import { PATHS, replacePath } from '../../app/router';
 import { addDays, formatDateLong, formatDateShort, getWeekday, toDateKey, WEEKDAY_SHORT } from '../../domain/time';
-import type { DateKey, TrainingCheckin } from '../../domain/types';
+import type { DateKey, SyncedTraining, TrainingCheckin } from '../../domain/types';
 import { daysUntil, evaluate, formatSleep, INTENSITY_LABELS, LIGHT_META, plannedFor } from '../../services/training/rules';
 import { useNow } from '../../store/hooks';
 import { useAppStore } from '../../store/useAppStore';
@@ -13,6 +13,7 @@ import { Segmented } from '../../ui/controls';
 import { CheckinSheet } from './CheckinSheet';
 import { PlanSheet } from './PlanSheet';
 import { TrendChart } from './TrendChart';
+import { useTrainingSync } from './useTrainingSync';
 
 const LEGS_LABEL = { good: 'gut', ok: 'geht so', heavy: 'schwer' } as const;
 
@@ -23,8 +24,39 @@ function dayLabel(date: DateKey, today: DateKey): string {
   return `${WEEKDAY_SHORT[getWeekday(date)]} ${formatDateShort(date)}`;
 }
 
+const clock = (iso: string) => new Date(iso).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+
+/** Woher das heutige Training kommt (Tagesplan oder Wochenplan) + Knopf "Synchronisieren". */
+function SyncInfo({ synced, onSync }: { synced?: SyncedTraining; onSync: () => void }) {
+  return (
+    <div className="mt-3 flex items-center justify-between gap-3 rounded-2xl border border-line bg-white/[0.03] px-3 py-2">
+      <div className="min-w-0 text-xs text-ink-muted">
+        {synced ? (
+          <>
+            <p>
+              <span className="text-ink">Aus dem Tagesplan</span> · geprüft um {clock(synced.syncedAt)}
+            </p>
+            {synced.items.length > 0 && <p className="truncate text-ink-faint">{synced.items.join(' · ')}</p>}
+          </>
+        ) : (
+          <p>Aus dem Wochenplan – tippe auf Sync, um im heutigen Tagesplan nachzuschauen.</p>
+        )}
+      </div>
+      <Button size="sm" variant="secondary" icon={CalendarSync} onClick={onSync} className="shrink-0">
+        Sync
+      </Button>
+    </div>
+  );
+}
+
 /** Ergebnis eines Check-ins: Ampel, Tipp zum geplanten Training, Warum, Hinweise. */
-function VerdictCard({ checkin, history, onEdit }: { checkin: TrainingCheckin; history: TrainingCheckin[]; onEdit: () => void }) {
+function VerdictCard({ checkin, history, onEdit, synced, onSync }: {
+  checkin: TrainingCheckin;
+  history: TrainingCheckin[];
+  onEdit: () => void;
+  synced?: SyncedTraining;
+  onSync: () => void;
+}) {
   const v = evaluate(checkin, history);
   const meta = LIGHT_META[v.light];
   return (
@@ -80,6 +112,7 @@ function VerdictCard({ checkin, history, onEdit }: { checkin: TrainingCheckin; h
           Bearbeiten
         </Button>
       </div>
+      <SyncInfo synced={synced} onSync={onSync} />
     </Card>
   );
 }
@@ -100,7 +133,9 @@ export function TrainingPage({ autoCheckin = false }: { autoCheckin?: boolean })
   }, [autoCheckin]);
 
   const todayCheckin = checkins.find((c) => c.date === today);
-  const planned = plannedFor(training, today);
+  const synced = useAppStore((s) => s.dailyStates[today]?.training);
+  const sync = useTrainingSync(today);
+  const planned = plannedFor(training, today, synced);
   const left = daysUntil(training.raceDate, today);
   const recent = useMemo(() => [...checkins].sort((a, b) => (a.date < b.date ? 1 : -1)), [checkins]);
   const shown = showAll ? recent : recent.slice(0, 14);
@@ -126,12 +161,13 @@ export function TrainingPage({ autoCheckin = false }: { autoCheckin?: boolean })
       />
 
       {todayCheckin ? (
-        <VerdictCard checkin={todayCheckin} history={checkins} onEdit={() => setCheckinDate(today)} />
+        <VerdictCard checkin={todayCheckin} history={checkins} onEdit={() => setCheckinDate(today)} synced={synced} onSync={() => sync()} />
       ) : (
         <Card>
           <p className="eyebrow">Heute · {WEEKDAY_SHORT[getWeekday(today)]}</p>
           <p className="mt-1 text-lg font-semibold tracking-tight">{planned.title}</p>
           <p className="text-sm text-ink-muted">Intensität: {INTENSITY_LABELS[planned.intensity]}</p>
+          <SyncInfo synced={synced} onSync={() => sync()} />
           <Button variant="primary" size="lg" icon={ClipboardCheck} block className="mt-4" onClick={() => setCheckinDate(today)}>
             Check-in machen
           </Button>

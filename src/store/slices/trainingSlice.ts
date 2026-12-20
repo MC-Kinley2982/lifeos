@@ -1,5 +1,6 @@
 import { nowIso } from '../../domain/ids';
 import type { TrainingCheckin } from '../../domain/types';
+import { emptyDailyState } from '../../services/planner/dayState';
 import type { SliceCreator, TrainingActions } from '../types';
 
 export interface TrainingSlice extends TrainingActions {
@@ -28,4 +29,11 @@ export const createTrainingSlice: SliceCreator<TrainingSlice> = (set) => ({
         training: { ...s.settings.training, plan: s.settings.training.plan.map((d) => (d.weekday === weekday ? { ...d, ...patch } : d)) },
       },
     })),
+
+  setSyncedTraining: (date, training) =>
+    set((s) => {
+      const current = s.dailyStates[date] ?? emptyDailyState(date);
+      const { training: _old, ...rest } = current;
+      return { dailyStates: { ...s.dailyStates, [date]: training ? { ...rest, training: { ...training, syncedAt: nowIso() } } : rest } };
+    }),
 });

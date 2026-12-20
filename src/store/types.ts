@@ -29,6 +29,7 @@ import type {
   SourceKey,
   SpecialDay,
   Subject,
+  SyncedTraining,
   Task,
   TaskSchedule,
   TimetableEntry,
@@ -242,6 +243,8 @@ export interface TrainingActions {
   removeTrainingCheckin(date: DateKey): void;
   updateTrainingSettings(patch: Partial<TrainingSettings>): void;
   updateTrainingPlanDay(weekday: Weekday, patch: Partial<Omit<TrainingPlanDay, 'weekday'>>): void;
+  /** Training laut Tagesplan für einen Tag merken (null = wieder den Wochenplan nehmen). */
+  setSyncedTraining(date: DateKey, training: Omit<SyncedTraining, 'syncedAt'> | null): void;
 }
 
 export interface DataActions {

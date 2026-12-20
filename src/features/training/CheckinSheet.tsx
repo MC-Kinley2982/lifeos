@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pencil, Thermometer, Zap } from 'lucide-react';
+import { CalendarSync, Pencil, Thermometer, Zap } from 'lucide-react';
 import { formatDateLong, getWeekday, WEEKDAY_SHORT } from '../../domain/time';
 import type { DateKey, LegsFeeling, TrainingIntensity, TrainingKind } from '../../domain/types';
 import { evaluate, formatSleep, hrvBaseline, INTENSITY_LABELS, LIGHT_META, parseSleep, plannedFor, type CheckinValues } from '../../services/training/rules';
@@ -10,6 +10,7 @@ import { Segmented } from '../../ui/controls';
 import { Field, TextInput } from '../../ui/fields';
 import { Sheet } from '../../ui/Sheet';
 import { toast } from '../../ui/toast';
+import { useTrainingSync } from './useTrainingSync';
 
 const INPUT =
   'h-11 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink tabular placeholder:text-ink-faint transition-colors focus:border-violet-400/60 focus:outline-none focus:ring-2 focus:ring-violet-500/20';
@@ -82,8 +83,10 @@ export function CheckinSheet({ date, onClose }: { date: DateKey; onClose: () => 
   const settings = useAppStore((s) => s.settings.training);
   const history = useAppStore((s) => s.trainingCheckins);
   const save = useAppStore((s) => s.saveTrainingCheckin);
+  const synced = useAppStore((s) => s.dailyStates[date]?.training);
+  const sync = useTrainingSync(date);
   const existing = history.find((c) => c.date === date);
-  const planned = plannedFor(settings, date);
+  const planned = plannedFor(settings, date, synced);
 
   const [readiness, setReadiness] = useState(str(existing?.readiness));
   const [hrv, setHrv] = useState(str(existing?.hrv));
@@ -206,15 +209,27 @@ export function CheckinSheet({ date, onClose }: { date: DateKey; onClose: () => 
         </div>
 
         <div className="rounded-2xl border border-line bg-surface/60 p-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-ink-muted">Training heute ({WEEKDAY_SHORT[getWeekday(date)]})</p>
-              {!editPlan && (
-                <p className="mt-0.5 truncate text-sm">
-                  {title} <span className="text-ink-faint">· {INTENSITY_LABELS[intensity]}</span>
-                </p>
-              )}
-            </div>
+          <p className="text-xs font-medium text-ink-muted">Training heute ({WEEKDAY_SHORT[getWeekday(date)]})</p>
+          {!editPlan && (
+            <p className="mt-0.5 text-sm">
+              {title} <span className="text-ink-faint">· {INTENSITY_LABELS[intensity]}</span>
+            </p>
+          )}
+          <div className="-ml-2 mt-1 flex flex-wrap items-center">
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={CalendarSync}
+              title="Mit Tagesplan synchronisieren"
+              onClick={() => {
+                const found = sync({ updateCheckin: false });
+                setTitle(found.title);
+                setIntensity(found.intensity);
+                setKind(found.kind);
+              }}
+            >
+              Aus Tagesplan holen
+            </Button>
             {!editPlan && (
               <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setEditPlan(true)}>
                 Ändern
