@@ -88,3 +88,27 @@ describe('Training: Hilfsfunktionen', () => {
     expect(daysUntil('2027-02-27', '2026-12-17')).toBe(72);
   });
 });
+
+describe('HRV-Status und Normalbereich', () => {
+  const range = { hrvLow: 61, hrvHigh: 68 };
+
+  it('gelb, wenn der Status nicht ausgeglichen ist', () => {
+    expect(evaluate({ ...base, hrvStatus: 'unbalanced' }).light).toBe('yellow');
+    expect(evaluate({ ...base, hrvStatus: 'balanced' }).light).toBe('green');
+  });
+
+  it('niedrige HRV beim Lauf: heute besser nicht laufen', () => {
+    expect(evaluate({ ...base, hrvStatus: 'low' }).advice).toMatch(/besser nicht laufen/);
+    expect(evaluate({ ...base, hrv: 56, hrvAvg: 54 }, [], range).advice).toMatch(/besser nicht laufen/);
+  });
+
+  it('mit Normalbereich zählt der, nicht der niedrige 7-Tage-Schnitt', () => {
+    expect(evaluate({ ...base, hrv: 55, hrvAvg: 56 }).light).toBe('green');
+    expect(evaluate({ ...base, hrv: 55, hrvAvg: 56 }, [], range).light).toBe('yellow');
+    expect(evaluate({ ...base, hrv: 63, hrvAvg: 64 }, [], range).light).toBe('green');
+  });
+
+  it('krank bleibt rot', () => {
+    expect(evaluate({ ...base, sick: true, hrvStatus: 'low' }, [], range).light).toBe('red');
+  });
+});

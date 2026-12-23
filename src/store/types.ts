@@ -170,6 +170,8 @@ export interface EventActions {
    * calendarId = null entfernt alle Google-Termine (z. B. nach dem Trennen). Ändert nichts, wenn gleich.
    */
   replaceGoogleEvents(calendarId: string | null, events: CalendarEvent[], range?: { from: DateKey; to: DateKey }): void;
+  /** Ferien-Einträge aus Google → Ferien-Zeiträume. */
+  importHolidays(holidays: CalendarEvent[], range: { from: DateKey; to: DateKey }): void;
 }
 
 export interface TodoActions {

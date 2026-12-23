@@ -2,6 +2,7 @@ import { CATEGORY_IDS } from '../../domain/defaults';
 import { routineSource } from '../../domain/sources';
 import { addDays, MINUTES_PER_DAY, minutesSinceMidnight, toDateKey, toHHMM, toMinutes } from '../../domain/time';
 import type { CalendarEvent, DateKey, GoogleCalendarSettings, GoogleReminder, GoogleSyncCategory, ID, Todo } from '../../domain/types';
+import { isHolidayEvent } from '../calendar/holidays';
 import { buildDaySchedule } from '../planner/schedule';
 import type { PlannerData } from '../planner/types';
 import { subjectById, subjectLabel } from '../school/timetable';
@@ -31,6 +32,8 @@ export interface SyncRange {
 }
 
 export const LIFEOS_MARK = 'lifeos';
+/** So weit voraus werden Ferien gesucht. */
+const HOLIDAY_LOOKAHEAD_DAYS = 370;
 /** Dauer eines To-do-Termins mit Uhrzeit (ohne eingeplante Zeit). */
 const TODO_EVENT_MIN = 15;
 const NOTE = 'Eingetragen von LifeOS';
@@ -354,6 +357,9 @@ export interface GoogleSyncResult {
   push: PushSummary;
   /** Gelesene Google-Termine (leer, wenn das Lesen ausgeschaltet ist). */
   imported: CalendarEvent[];
+  /** Ferien-Einträge (ein Jahr im Voraus) – werden zu Ferien-Zeiträumen statt zu Terminen. */
+  holidays: CalendarEvent[];
+  holidayRange: SyncRange;
   /** Google-Event-ID je To-do (undefined = kein Termin mehr). */
   todoEventIds: Record<ID, string | undefined>;
 }
@@ -378,10 +384,15 @@ export async function syncGoogleCalendar(api: GoogleCalendarApi, data: GoogleSyn
   const push = await pushEvents(api, settings.calendarId, wanted, range);
 
   let imported: CalendarEvent[] = [];
+  let holidays: CalendarEvent[] = [];
+  const holidayRange = { from: range.from, to: addDays(range.from, HOLIDAY_LOOKAHEAD_DAYS) };
   if (settings.importEvents) {
-    const remote = await api.listEvents(settings.calendarId, { timeMin: dayStartIso(range.from), timeMax: dayStartIso(range.to) });
+    // Ferien sollen lange vorher da sein (man stellt sie ein, bevor sie anfangen) → ein Jahr lesen.
+    const remote = await api.listEvents(settings.calendarId, { timeMin: dayStartIso(holidayRange.from), timeMax: dayStartIso(holidayRange.to) });
     const categoryId = data.settings.categories.some((c) => c.id === CATEGORY_IDS.other) ? CATEGORY_IDS.other : (data.settings.categories[0]?.id ?? CATEGORY_IDS.other);
-    imported = mapGoogleEvents(settings.calendarId, remote, range, categoryId);
+    const all = mapGoogleEvents(settings.calendarId, remote, holidayRange, categoryId);
+    holidays = all.filter(isHolidayEvent);
+    imported = all.filter((e) => !isHolidayEvent(e) && e.date < range.to);
   }
 
   const todoEventIds: Record<ID, string | undefined> = {};
@@ -389,5 +400,5 @@ export async function syncGoogleCalendar(api: GoogleCalendarApi, data: GoogleSyn
   for (const todo of data.todos) {
     if (byTodo.has(todo.id) || todo.googleCalendarEventId) todoEventIds[todo.id] = byTodo.get(todo.id);
   }
-  return { range, push, imported, todoEventIds };
+  return { range, push, imported, holidays, holidayRange, todoEventIds };
 }

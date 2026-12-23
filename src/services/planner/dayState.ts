@@ -43,9 +43,14 @@ export function resolveDayState(data: PlannerData, date: DateKey): ResolvedDaySt
   const specialState = findState(data, special?.stateId);
   if (special && specialState) return { definition: specialState, origin: 'specialDay', label: special.name };
 
-  const vacation = data.vacations.find((v) => v.startDate <= date && date <= v.endDate);
+  // Selbst eingetragene Zeiträume gelten vor den automatisch erkannten Ferien.
+  const covering = data.vacations.filter((v) => v.startDate <= date && date <= v.endDate);
+  const vacation = covering.find((v) => v.source !== 'google') ?? covering[0];
   const vacationState = findState(data, vacation?.stateId);
-  if (vacation && vacationState) return { definition: vacationState, origin: 'vacation', label: vacation.name };
+  if (vacation && vacationState) {
+    const definition = vacation.sourceRules ? { ...vacationState, sourceRules: { ...vacationState.sourceRules, ...vacation.sourceRules } } : vacationState;
+    return { definition, origin: 'vacation', label: vacation.name };
+  }
 
   return { definition: defaultStateDefinition(data), origin: 'default' };
 }

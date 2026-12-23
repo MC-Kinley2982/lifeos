@@ -1,11 +1,13 @@
 import { addDays, diffDays, getWeekday } from '../../domain/time';
-import type { DateKey, SyncedTraining, TrafficLight, TrainingCheckin, TrainingIntensity, TrainingKind, TrainingPlanDay, TrainingSettings } from '../../domain/types';
+import type { DateKey, HrvStatus, SyncedTraining, TrafficLight, TrainingCheckin, TrainingIntensity, TrainingKind, TrainingPlanDay, TrainingSettings } from '../../domain/types';
 
 /**
  * Ampel für den täglichen Garmin-Check-in – feste Regeln, keine KI.
  *
  * 🔴 Bereitschaft < 25, krank oder Schmerzen → Pause.
- * 🟡 Bereitschaft 25–49, HRV deutlich unter dem 7-Tage-Ø oder schwere Beine → lockerer/kürzer.
+ * 🟡 Bereitschaft 25–49, HRV-Status nicht "ausgeglichen", HRV unter dem eigenen Normalbereich
+ *    (ohne Bereich: deutlich unter dem 7-Tage-Ø) oder schwere Beine → lockerer/kürzer.
+ *    Ist die HRV niedrig, heißt das beim Laufen: heute besser nicht.
  * 🟢 sonst → Plan wie geplant.
  *
  * Kein Arzt-Ersatz: Die Regeln sind bewusst vorsichtig und einfach nachvollziehbar.
@@ -28,6 +30,13 @@ export const INTENSITY_LABELS: Record<TrainingIntensity, string> = {
   hard: 'hart',
   long: 'lang',
   rest: 'Ruhe',
+};
+
+export const HRV_STATUS_LABELS: Record<HrvStatus, string> = {
+  balanced: 'Ausgeglichen',
+  unbalanced: 'Unausgeglichen',
+  low: 'Niedrig',
+  poor: 'Schlecht',
 };
 
 export const LIGHT_META: Record<TrafficLight, { label: string; short: string; color: string; emoji: string }> = {
@@ -92,12 +101,21 @@ export interface Verdict {
   hrvBaseline?: number;
 }
 
-export function evaluate(c: CheckinValues, history: TrainingCheckin[] = []): Verdict {
+export type HrvRange = Pick<TrainingSettings, 'hrvLow' | 'hrvHigh'>;
+
+export function evaluate(c: CheckinValues, history: TrainingCheckin[] = [], range: HrvRange = {}): Verdict {
   const reasons: string[] = [];
   const warnings: string[] = [];
   const notes: string[] = [];
-  const baseline = c.hrv ? hrvBaseline(c, history) : undefined;
-  const hrvLow = !!(c.hrv && baseline && c.hrv < baseline * HRV_DROP);
+  const floor = range.hrvLow && range.hrvLow > 0 ? range.hrvLow : undefined;
+  const baseline = c.hrv || floor ? hrvBaseline(c, history) : undefined;
+  // Mit eigenem Normalbereich zählt der, sonst der Vergleich mit dem 7-Tage-Schnitt (der selbst niedrig sein kann).
+  const nightLow = !!(c.hrv && (floor ? c.hrv < floor : baseline && c.hrv < baseline * HRV_DROP));
+  const avgLow = !!(floor && baseline && baseline < floor);
+  const status = c.hrvStatus && c.hrvStatus !== 'balanced' ? c.hrvStatus : undefined;
+  /** Deutlich niedrig: dann heißt es beim Laufen "heute besser nicht". */
+  const hrvVeryLow = status === 'low' || status === 'poor' || avgLow;
+  const hrvWarn = nightLow || avgLow || !!status;
 
   let light: TrafficLight = 'green';
   if (c.sick || c.pain || c.readiness < READINESS_RED) {
@@ -105,14 +123,21 @@ export function evaluate(c: CheckinValues, history: TrainingCheckin[] = []): Ver
     if (c.sick) reasons.push('Du bist krank');
     if (c.pain) reasons.push('Du hast Schmerzen');
     if (c.readiness < READINESS_RED) reasons.push(`Bereitschaft ${c.readiness} (unter ${READINESS_RED})`);
-  } else if (c.readiness < READINESS_GREEN || hrvLow || c.legs === 'heavy') {
+  } else if (c.readiness < READINESS_GREEN || hrvWarn || c.legs === 'heavy') {
     light = 'yellow';
     if (c.readiness < READINESS_GREEN) reasons.push(`Bereitschaft ${c.readiness} (unter ${READINESS_GREEN})`);
-    if (hrvLow) reasons.push(`HRV ${c.hrv} ms – ${Math.round((1 - c.hrv! / baseline!) * 100)} % unter deinem Ø von ${baseline} ms`);
+    if (status) reasons.push(`HRV-Status: ${HRV_STATUS_LABELS[status].toLowerCase()}`);
+    if (avgLow) reasons.push(`HRV-Schnitt ${baseline} ms unter deinem Normalbereich (ab ${floor} ms)`);
+    if (nightLow) {
+      reasons.push(
+        floor ? `HRV letzte Nacht ${c.hrv} ms, unter deinem Normalbereich (ab ${floor} ms)` : `HRV ${c.hrv} ms – ${Math.round((1 - c.hrv! / baseline!) * 100)} % unter deinem Ø von ${baseline} ms`,
+      );
+    }
     if (c.legs === 'heavy') reasons.push('Beine fühlen sich schwer an');
   } else {
     reasons.push(`Bereitschaft ${c.readiness}`);
-    if (c.hrv && baseline) reasons.push(`HRV ${c.hrv} ms im Normalbereich (Ø ${baseline} ms)`);
+    if (c.hrv && (floor || baseline)) reasons.push(`HRV ${c.hrv} ms im Normalbereich${baseline ? ` (Ø ${baseline} ms)` : ''}`);
+    else if (c.hrvStatus === 'balanced') reasons.push('HRV-Status ausgeglichen');
     reasons.push(c.legs === 'good' ? 'Beine gut' : 'Beine okay');
   }
 
@@ -129,10 +154,10 @@ export function evaluate(c: CheckinValues, history: TrainingCheckin[] = []): Ver
   if (c.sleepMin !== undefined && c.sleepMin > 0 && c.sleepMin < 8 * 60) notes.push('Weniger als 8 h Schlaf – heute Abend lieber früher ins Bett.');
   if (c.bodyBattery !== undefined && c.bodyBattery < 30 && light !== 'red') notes.push(`Body Battery nur ${c.bodyBattery} – achte heute auf Pausen und Essen.`);
 
-  return { light, reasons, advice: adviceFor(light, c), warnings, notes, hrvBaseline: baseline };
+  return { light, reasons, advice: adviceFor(light, c, hrvVeryLow), warnings, notes, hrvBaseline: baseline };
 }
 
-function adviceFor(light: TrafficLight, c: CheckinValues): string {
+function adviceFor(light: TrafficLight, c: CheckinValues, hrvVeryLow = false): string {
   const { plannedIntensity: intensity, plannedKind: kind } = c;
   if (intensity === 'rest') {
     return light === 'red' ? 'Ruhetag – passt perfekt. Ruh dich richtig aus.' : 'Ruhetag – genieß ihn, auch wenn du dich fit fühlst. Erholung gehört zum Plan.';
@@ -143,6 +168,11 @@ function adviceFor(light: TrafficLight, c: CheckinValues): string {
     return 'Pause – heute kein Training. Dein Körper braucht Erholung, morgen sieht es meist schon besser aus.';
   }
   if (light === 'yellow') {
+    if (hrvVeryLow) {
+      return kind === 'run'
+        ? 'Deine HRV ist niedrig: heute besser nicht laufen. Wenn du dich richtig fit fühlst, höchstens 20 min ganz locker.'
+        : 'Deine HRV ist niedrig: nichts Hartes. Höchstens kurz und locker mitmachen, sonst lieber aussetzen.';
+    }
     if (kind === 'run') {
       if (intensity === 'hard') return 'Statt Intervallen 30 min ganz locker laufen – oder heute ganz weglassen.';
       if (intensity === 'long') return 'Langen Lauf kürzen: etwa 40–45 min ganz locker statt der vollen Länge.';

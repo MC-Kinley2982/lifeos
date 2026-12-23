@@ -15,6 +15,9 @@ const SPORT_RE = /fu(ß|ss)ball|spikeball|training|sport|basketball|volleyball|h
 /** Wege und Pausen gehören zum Sport, sind aber selbst keiner. */
 const SPORT_KINDS: ScheduleBlock['kind'][] = ['routine', 'event', 'task'];
 
+/** Ein Tag ohne Training im Wochenplan. */
+export const REST_DAY: Omit<TrainingPlanDay, 'weekday'> = { title: 'Ruhetag', intensity: 'rest', kind: 'sport' };
+
 const ORDER: TrainingIntensity[] = ['rest', 'easy', 'medium', 'hard', 'long'];
 
 export interface ScheduleTraining {
@@ -70,6 +73,29 @@ function sportEntry(title: string, plan: TrainingPlanDay[], weekday: Weekday): P
     }
   }
   return best ?? { intensity: 'medium' };
+}
+
+/**
+ * Neuer Wochenplan aus den Routinen (ohne Ferien, Krank-Tage und einmalige Termine – das ist die normale Woche).
+ *
+ * Stehen gar keine Läufe im Tagesplan (der Garmin-Coach-Plan ist dann nicht als Routine angelegt),
+ * bleiben die Lauftage des alten Plans erhalten – sonst würde das Synchronisieren sie löschen.
+ */
+export function weekPlanFromSchedules(schedules: DaySchedule[], settings: TrainingSettings): { plan: TrainingPlanDay[]; keptRuns: boolean } {
+  const found = schedules.map((s) => ({ weekday: s.weekday, training: trainingFromSchedule(s, settings) }));
+  const runsPlanned = schedules.some((s) => s.blocks.some((b) => isSportBlock(b) && RUN_RE.test(norm(b.title))));
+  let keptRuns = false;
+  const plan = settings.plan.map((old): TrainingPlanDay => {
+    if (!runsPlanned && old.kind === 'run' && old.intensity !== 'rest') {
+      keptRuns = true;
+      return old;
+    }
+    const t = found.find((f) => f.weekday === old.weekday)?.training;
+    if (!t) return old;
+    if (t.items.length === 0) return { weekday: old.weekday, ...REST_DAY };
+    return { weekday: old.weekday, title: t.title, intensity: t.intensity, kind: t.kind };
+  });
+  return { plan, keptRuns };
 }
 
 export function trainingFromSchedule(schedule: DaySchedule, settings: TrainingSettings): ScheduleTraining {

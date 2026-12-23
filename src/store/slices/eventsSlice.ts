@@ -1,3 +1,4 @@
+import { mergeHolidays } from '../../services/calendar/holidays';
 import { stamp } from '../../domain/factories';
 import type { CalendarEvent } from '../../domain/types';
 import { patchEntity, removeById } from '../helpers';
@@ -30,5 +31,10 @@ export const createEventsSlice: SliceCreator<EventsSlice> = (set) => ({
       const byId = (a: CalendarEvent, b: CalendarEvent) => a.id.localeCompare(b.id);
       if (JSON.stringify([...before].sort(byId)) === JSON.stringify([...incoming].sort(byId))) return {};
       return { events: [...kept, ...incoming] };
+    }),
+  importHolidays: (holidays, range) =>
+    set((state) => {
+      const vacations = mergeHolidays(state.vacations, holidays, state.settings.dayStates, range);
+      return vacations === state.vacations ? {} : { vacations };
     }),
 });

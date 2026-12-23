@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Check, LayoutGrid, RotateCcw } from 'lucide-react';
 import { formatDateShort, minutesSinceMidnight, toDateKey } from '../../domain/time';
 import type { DateKey, Exam, Homework, ID, Task } from '../../domain/types';
 import { useDaySchedule, useEnergy, useGoalProgress, useNow } from '../../store/hooks';
 import type { BlockOwner } from '../../store/types';
 import { useAppStore } from '../../store/useAppStore';
-import { alpha } from '../../ui/cn';
+import { Button, IconButton } from '../../ui/Button';
 import { DynamicIcon } from '../../ui/icons';
 import { AutoPlanSheet } from '../planning/AutoPlanSheet';
 import { BlockEditSheet } from '../school/BlockEditSheet';
@@ -16,11 +17,11 @@ import { TaskForm } from '../tasks/TaskForm';
 import { TodayTodosCard } from '../todos/TodayTodosCard';
 import { TrainingTodayCard } from '../training/TrainingTodayCard';
 import { VocabTodayCard } from '../vocab/VocabTodayCard';
-import { insertWidget, normalizeLayout } from '../../services/widgets/layout';
-import { useCloud } from '../../store/cloud';
+import { defaultZones, normalizeZones } from '../../services/widgets/layout';
 import { Briefing } from './Briefing';
 import { CaptureBar } from './CaptureBar';
 import { DayHeader, DayStats } from './DayHeader';
+import { DayList } from './DayList';
 import { DayStrip } from './DayStrip';
 import { DayStateSheet } from './DayStateSheet';
 import { EnergySheet } from './EnergySheet';
@@ -30,7 +31,7 @@ import { NowCard } from './NowCard';
 import { Timeline } from './Timeline';
 import { TodayTasks } from './TodayTasks';
 import { WhatNowSheet } from './WhatNowSheet';
-import { WidgetGrid } from './widgets/WidgetGrid';
+import { ZoneLayout } from './widgets/ZoneLayout';
 
 type SheetKind = 'now' | 'plan' | 'state' | 'energy' | null;
 
@@ -48,21 +49,11 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
   const allGoals = useAppStore((s) => s.goals);
   const goals = useMemo(() => allGoals.filter((g) => g.active), [allGoals]);
   const progress = useGoalProgress(date, now);
-  const storedLayout = useAppStore((s) => s.settings.ui.todayWidgets);
-  const layout = useMemo(() => normalizeLayout(storedLayout), [storedLayout]);
+  const storedZones = useAppStore((s) => s.settings.ui.todayZones);
+  const zones = useMemo(() => normalizeZones(storedZones), [storedZones]);
   const updateUi = useAppStore((s) => s.updateUi);
   const vacation = useAppStore((s) => s.vacations.find((v) => v.startDate <= date && date <= v.endDate));
-  const trainingWidgetAdded = useAppStore((s) => !!s.settings.training.widgetAdded);
-  const updateTrainingSettings = useAppStore((s) => s.updateTrainingSettings);
-  const cloudReady = useCloud((s) => s.ready && !s.linkDecision);
-
-  // Neue Training-Kachel einmalig auch in eine selbst angepasste Anordnung legen (danach entscheidest du selbst).
-  // Erst nach dem Cloud-Abgleich, damit keine älteren Einstellungen die aus der Cloud überschreiben.
-  useEffect(() => {
-    if (!cloudReady || trainingWidgetAdded) return;
-    if (storedLayout) updateUi({ todayWidgets: insertWidget(normalizeLayout(storedLayout), 'training', ['now', 'briefing']) });
-    updateTrainingSettings({ widgetAdded: true });
-  }, [cloudReady, trainingWidgetAdded, storedLayout, updateUi, updateTrainingSettings]);
+  const [edit, setEdit] = useState(false);
 
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [editing, setEditing] = useState<Task | null>(null);
@@ -82,38 +73,44 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
   const shownFree = date < today ? 0 : freeMin;
 
   return (
-    <div className="animate-fade-in">
-      <DayHeader date={date} today={today} />
-
-      {/* Anpassbares Raster: Reihenfolge, Breite und Auswahl der Widgets stellst du selbst ein (siehe WidgetGrid). */}
-      <WidgetGrid
-        layout={layout}
-        onChange={(todayWidgets) => updateUi({ todayWidgets })}
-        leading={
-          showBanner ? (
-            <div
-              className="flex animate-slide-up items-start gap-3 rounded-3xl border p-4 lg:col-span-6"
-              style={{ background: alpha(state.definition.color, 0.1), borderColor: alpha(state.definition.color, 0.3) }}
-            >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl" style={{ background: alpha(state.definition.color, 0.18) }}>
-                <DynamicIcon name={state.definition.icon} size={20} color={state.definition.color} />
+    <div className="animate-fade-in lg:-mt-3 lg:-mb-12">
+      <DayHeader
+        date={date}
+        today={today}
+        note={
+          showBanner && (
+            <span className="flex min-w-0 flex-wrap items-center gap-x-2">
+              <DynamicIcon name={state.definition.icon} size={15} color={state.definition.color} />
+              <span className="font-semibold" style={{ color: state.definition.color }}>
+                {state.definition.name}
+                {state.label ? ` · ${state.label}` : ''}
               </span>
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold" style={{ color: state.definition.color }}>
-                  {state.definition.name}
-                  {state.label ? ` · ${state.label}` : ''}
-                  {state.origin === 'vacation' && vacation ? ` (${formatDateShort(vacation.startDate)}–${formatDateShort(vacation.endDate)})` : ''}
-                </p>
-                <p className="mt-0.5 text-sm text-ink-muted">
-                  {state.definition.message ?? 'Für diesen Tag gelten besondere Regeln.'}
-                  {schedule.inactive.length > 0 && ` Pausiert: ${[...new Set(schedule.inactive.map((i) => i.title))].join(', ')}.`}
-                </p>
-              </div>
-            </div>
-          ) : null
+              <span className="text-ink-muted">
+                {state.origin === 'vacation' && vacation ? `bis ${formatDateShort(vacation.endDate)}` : ''}
+                {schedule.inactive.length > 0 ? ` · Pausiert: ${[...new Set(schedule.inactive.map((i) => i.title))].join(', ')}` : ''}
+              </span>
+            </span>
+          )
         }
+        actions={
+          <>
+            {edit && <IconButton icon={RotateCcw} label="Standard-Anordnung" variant="secondary" size="sm" onClick={() => updateUi({ todayZones: defaultZones() })} />}
+            <Button size="sm" variant={edit ? 'primary' : 'ghost'} icon={edit ? Check : LayoutGrid} onClick={() => setEdit((v) => !v)} className="mr-1">
+              {edit ? 'Fertig' : 'Anpassen'}
+            </Button>
+          </>
+        }
+      />
+
+      <ZoneLayout
+        zones={zones}
+        edit={edit}
+        onChange={(todayZones) => updateUi({ todayZones })}
+        sideFooter={date >= today && <CaptureBar date={date} today={today} inline />}
         render={(id) => {
           switch (id) {
+            case 'day':
+              return <DayList schedule={schedule} nowMin={nowMin} isToday={isToday} />;
             case 'briefing':
               return isToday ? <Briefing today={today} now={now} freeMin={freeMin} onPlan={() => setSheet('plan')} /> : null;
             case 'now':
@@ -161,7 +158,7 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
         }}
       />
 
-      {date >= today && <div className="h-16" aria-hidden="true" />}
+      {date >= today && <div className="h-16 lg:hidden" aria-hidden="true" />}
       {date >= today && <CaptureBar date={date} today={today} />}
 
       {sheet === 'now' && <WhatNowSheet onClose={() => setSheet(null)} />}

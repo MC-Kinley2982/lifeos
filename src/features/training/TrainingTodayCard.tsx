@@ -52,7 +52,7 @@ export function TrainingTodayCard({ today }: { today: DateKey }) {
     );
   }
 
-  const v = evaluate(checkin, checkins);
+  const v = evaluate(checkin, checkins, training);
   const meta = LIGHT_META[v.light];
   return (
     <Card style={{ borderColor: `${meta.color}55` }}>
@@ -72,7 +72,7 @@ export function TrainingTodayCard({ today }: { today: DateKey }) {
             <p className="truncate text-xs text-ink-muted">{checkin.plannedTitle}</p>
           </div>
         </div>
-        {level > 1 && <p className="mt-3 text-sm leading-snug">{v.advice}</p>}
+        {level > 1 && <p className="training-advice mt-3 text-sm leading-snug">{v.advice}</p>}
         {v.warnings.length > 0 && <p className="mt-2 text-sm font-medium text-red-200">⚠️ {v.warnings[0]}</p>}
         {level === 3 && (
           <p className="mt-2 text-xs text-ink-faint tabular">

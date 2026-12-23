@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { addDays, diffDays, formatDateShort, getWeekday } from '../../domain/time';
 import type { DateKey, TrainingCheckin } from '../../domain/types';
-import { evaluate, LIGHT_META, READINESS_GREEN, READINESS_RED } from '../../services/training/rules';
+import { evaluate, LIGHT_META, READINESS_GREEN, READINESS_RED, type HrvRange } from '../../services/training/rules';
 
 const READY_COLOR = '#22d3ee';
 const HRV_COLOR = '#c084fc';
@@ -23,7 +23,7 @@ function useWidth<T extends HTMLElement>() {
  * Verlauf über die Wochen: Trainingsbereitschaft (linke Achse, 0–100, Punkte in Ampelfarbe)
  * und HRV (rechte Achse, eigene Skala). Einfaches SVG – keine Chart-Bibliothek nötig.
  */
-export function TrendChart({ checkins, today, weeks }: { checkins: TrainingCheckin[]; today: DateKey; weeks: number }) {
+export function TrendChart({ checkins, today, weeks, range }: { checkins: TrainingCheckin[]; today: DateKey; weeks: number; range: HrvRange }) {
   const [ref, width] = useWidth<HTMLDivElement>();
   const from = addDays(today, -(weeks * 7 - 1));
   const days = diffDays(from, today);
@@ -99,7 +99,7 @@ export function TrendChart({ checkins, today, weeks }: { checkins: TrainingCheck
             ))}
             {readyPts.length > 1 && <path d={path(readyPts)} fill="none" stroke={READY_COLOR} strokeWidth={2} strokeLinejoin="round" />}
             {data.map((c) => {
-              const light = evaluate(c, checkins).light;
+              const light = evaluate(c, checkins, range).light;
               return (
                 <circle key={c.date} cx={x(c.date)} cy={yReady(c.readiness)} r={4} fill={LIGHT_META[light].color} stroke="#0a1a3c" strokeWidth={1.5}>
                   <title>{`${formatDateShort(c.date)}: Bereitschaft ${c.readiness}${c.hrv ? ` · HRV ${c.hrv} ms` : ''}`}</title>

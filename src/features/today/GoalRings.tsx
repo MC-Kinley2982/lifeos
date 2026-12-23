@@ -10,9 +10,9 @@ const MAX_RINGS = 4;
 /** Wochenziele als ineinanderliegende Ringe, in der Mitte die noch freie Zeit des Tages. */
 export function GoalRings({ goals, progress, freeMin, freeLabel, className }: { goals: Goal[]; progress: Record<ID, GoalProgress>; freeMin: number; freeLabel: string; className?: string }) {
   const shown = goals.slice(0, MAX_RINGS);
-  const size = 140;
-  const stroke = 9;
-  const gap = 4;
+  const size = 104;
+  const stroke = 7;
+  const gap = 3;
 
   return (
     <Card className={className}>
@@ -40,7 +40,7 @@ export function GoalRings({ goals, progress, freeMin, freeLabel, className }: { 
             })}
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span className="text-2xl font-semibold tracking-tight tabular">{formatHoursClock(freeMin)}</span>
+            <span className="text-xl font-semibold tracking-tight tabular">{formatHoursClock(freeMin)}</span>
             <span className="text-[10px] text-ink-muted">{freeLabel}</span>
           </div>
         </div>

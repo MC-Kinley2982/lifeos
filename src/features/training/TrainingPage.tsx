@@ -3,7 +3,7 @@ import { CalendarRange, CalendarSync, ClipboardCheck, History, Info, Pencil, Tre
 import { PATHS, replacePath } from '../../app/router';
 import { addDays, formatDateLong, formatDateShort, getWeekday, toDateKey, WEEKDAY_SHORT } from '../../domain/time';
 import type { DateKey, SyncedTraining, TrainingCheckin } from '../../domain/types';
-import { daysUntil, evaluate, formatSleep, INTENSITY_LABELS, LIGHT_META, plannedFor } from '../../services/training/rules';
+import { daysUntil, evaluate, formatSleep, HRV_STATUS_LABELS, INTENSITY_LABELS, LIGHT_META, plannedFor, type HrvRange } from '../../services/training/rules';
 import { useNow } from '../../store/hooks';
 import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../ui/Button';
@@ -15,6 +15,8 @@ import { PlanSheet } from './PlanSheet';
 import { TrendChart } from './TrendChart';
 import { useTrainingSync } from './useTrainingSync';
 
+/** So viele Tage zeigt „Letzte Tage“, ohne aufzuklappen. */
+const LIST_SHOWN = 4;
 const LEGS_LABEL = { good: 'gut', ok: 'geht so', heavy: 'schwer' } as const;
 
 /** Kurz für die Liste: "Heute", "Gestern", sonst "Mo 14.12." */
@@ -39,7 +41,7 @@ function SyncInfo({ synced, onSync }: { synced?: SyncedTraining; onSync: () => v
             {synced.items.length > 0 && <p className="truncate text-ink-faint">{synced.items.join(' · ')}</p>}
           </>
         ) : (
-          <p>Aus dem Wochenplan – tippe auf Sync, um im heutigen Tagesplan nachzuschauen.</p>
+          <p>Aus dem Wochenplan – Sync gleicht die ganze Woche mit Tagesplan und Routinen ab.</p>
         )}
       </div>
       <Button size="sm" variant="secondary" icon={CalendarSync} onClick={onSync} className="shrink-0">
@@ -50,14 +52,15 @@ function SyncInfo({ synced, onSync }: { synced?: SyncedTraining; onSync: () => v
 }
 
 /** Ergebnis eines Check-ins: Ampel, Tipp zum geplanten Training, Warum, Hinweise. */
-function VerdictCard({ checkin, history, onEdit, synced, onSync }: {
+function VerdictCard({ checkin, history, range, onEdit, synced, onSync }: {
+  range: HrvRange;
   checkin: TrainingCheckin;
   history: TrainingCheckin[];
   onEdit: () => void;
   synced?: SyncedTraining;
   onSync: () => void;
 }) {
-  const v = evaluate(checkin, history);
+  const v = evaluate(checkin, history, range);
   const meta = LIGHT_META[v.light];
   return (
     <Card className="overflow-hidden" style={{ borderColor: `${meta.color}55`, background: `linear-gradient(135deg, ${meta.color}1f, transparent 60%), rgb(10 26 60 / 0.75)` }}>
@@ -100,6 +103,7 @@ function VerdictCard({ checkin, history, onEdit, synced, onSync }: {
           {[
             `Bereitschaft ${checkin.readiness}`,
             checkin.hrv && `HRV ${checkin.hrv} ms${v.hrvBaseline ? ` (Ø ${v.hrvBaseline})` : ''}`,
+            checkin.hrvStatus && `Status ${HRV_STATUS_LABELS[checkin.hrvStatus].toLowerCase()}`,
             checkin.bodyBattery !== undefined && `Body Battery ${checkin.bodyBattery}`,
             checkin.sleepMin !== undefined && `Schlaf ${formatSleep(checkin.sleepMin)} h`,
             checkin.sleepScore !== undefined && `Sleep Score ${checkin.sleepScore}`,
@@ -135,15 +139,16 @@ export function TrainingPage({ autoCheckin = false }: { autoCheckin?: boolean })
   const todayCheckin = checkins.find((c) => c.date === today);
   const synced = useAppStore((s) => s.dailyStates[today]?.training);
   const sync = useTrainingSync(today);
+  const dailyStates = useAppStore((s) => s.dailyStates);
   const planned = plannedFor(training, today, synced);
   const left = daysUntil(training.raceDate, today);
   const recent = useMemo(() => [...checkins].sort((a, b) => (a.date < b.date ? 1 : -1)), [checkins]);
-  const shown = showAll ? recent : recent.slice(0, 14);
+  const shown = showAll ? recent : recent.slice(0, LIST_SHOWN);
   const counts = useMemo(() => {
     const c = { green: 0, yellow: 0, red: 0 };
-    for (const x of recent.slice(0, 14)) c[evaluate(x, checkins).light]++;
+    for (const x of recent.slice(0, 14)) c[evaluate(x, checkins, training).light]++;
     return c;
-  }, [recent, checkins]);
+  }, [recent, checkins, training]);
 
   return (
     <div className="animate-fade-in space-y-4">
@@ -160,108 +165,115 @@ export function TrainingPage({ autoCheckin = false }: { autoCheckin?: boolean })
         }
       />
 
-      {todayCheckin ? (
-        <VerdictCard checkin={todayCheckin} history={checkins} onEdit={() => setCheckinDate(today)} synced={synced} onSync={() => sync()} />
-      ) : (
-        <Card>
-          <p className="eyebrow">Heute · {WEEKDAY_SHORT[getWeekday(today)]}</p>
-          <p className="mt-1 text-lg font-semibold tracking-tight">{planned.title}</p>
-          <p className="text-sm text-ink-muted">Intensität: {INTENSITY_LABELS[planned.intensity]}</p>
-          <SyncInfo synced={synced} onSync={() => sync()} />
-          <Button variant="primary" size="lg" icon={ClipboardCheck} block className="mt-4" onClick={() => setCheckinDate(today)}>
-            Check-in machen
-          </Button>
-          <p className="mt-2 text-center text-xs text-ink-faint">Werte von der Uhr abtippen – dauert ca. 20 Sekunden.</p>
-        </Card>
-      )}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-4">
+          {todayCheckin ? (
+            <VerdictCard checkin={todayCheckin} history={checkins} range={training} onEdit={() => setCheckinDate(today)} synced={synced} onSync={() => sync()} />
+          ) : (
+            <Card>
+              <p className="eyebrow">Heute · {WEEKDAY_SHORT[getWeekday(today)]}</p>
+              <p className="mt-1 text-lg font-semibold tracking-tight">{planned.title}</p>
+              <p className="text-sm text-ink-muted">Intensität: {INTENSITY_LABELS[planned.intensity]}</p>
+              <SyncInfo synced={synced} onSync={() => sync()} />
+              <Button variant="primary" size="lg" icon={ClipboardCheck} block className="mt-4" onClick={() => setCheckinDate(today)}>
+                Check-in machen
+              </Button>
+              <p className="mt-2 text-center text-xs text-ink-faint">Werte von der Uhr abtippen – dauert ca. 20 Sekunden.</p>
+            </Card>
+          )}
 
-      <Card>
-        <CardHeader
-          title="Verlauf"
-          icon={TrendingUp}
-          action={
-            <Segmented
-              value={weeks}
-              onChange={setWeeks}
-              size="sm"
-              options={[
-                { value: 4, label: '4 W' },
-                { value: 8, label: '8 W' },
-                { value: 16, label: '16 W' },
-              ]}
+          <Card>
+            <CardHeader
+              title="Wochenplan"
+              icon={CalendarRange}
+              action={
+                <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setPlanOpen(true)}>
+                  Bearbeiten
+                </Button>
+              }
             />
-          }
-        />
-        <TrendChart checkins={checkins} today={today} weeks={weeks} />
-      </Card>
+            <ul className="space-y-0.5">
+              {training.plan.map((p) => {
+                // Der nächste Tag mit diesem Wochentag – dort kann "Sync" z. B. Ferien eingetragen haben.
+                const date = addDays(today, (p.weekday - getWeekday(today) + 7) % 7);
+                const d = plannedFor(training, date, dailyStates[date]?.training);
+                return (
+                  <li key={p.weekday} className={cn('flex items-center gap-3 rounded-xl px-2 py-1 text-sm', date === today && 'bg-white/[0.05]')}>
+                    <span className="w-6 shrink-0 font-semibold text-ink-muted">{WEEKDAY_SHORT[p.weekday]}</span>
+                    <span className={cn('min-w-0 flex-1 truncate', d.intensity === 'rest' && 'text-ink-faint')}>{d.intensity === 'rest' ? 'Ruhetag' : d.title}</span>
+                    <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium', INTENSITY_STYLE[d.intensity])}>{INTENSITY_LABELS[d.intensity]}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        </div>
+        <div className="space-y-4">
+          <Card>
+            <CardHeader
+              title="Verlauf"
+              icon={TrendingUp}
+              action={
+                <Segmented
+                  value={weeks}
+                  onChange={setWeeks}
+                  size="sm"
+                  options={[
+                    { value: 4, label: '4 W' },
+                    { value: 8, label: '8 W' },
+                    { value: 16, label: '16 W' },
+                  ]}
+                />
+              }
+            />
+            <TrendChart checkins={checkins} today={today} weeks={weeks} range={training} />
+          </Card>
 
-      <Card>
-        <CardHeader
-          title="Letzte Tage"
-          icon={History}
-          subtitle={recent.length > 0 ? `Letzte 14 Check-ins: ${counts.green}× grün · ${counts.yellow}× gelb · ${counts.red}× rot` : undefined}
-        />
-        {recent.length === 0 ? (
-          <p className="py-4 text-center text-sm text-ink-muted">Noch keine Check-ins. Der erste kommt heute!</p>
-        ) : (
-          <ul className="-mx-2">
-            {shown.map((c) => {
-              const v = evaluate(c, checkins);
-              const meta = LIGHT_META[v.light];
-              return (
-                <li key={c.date}>
-                  <button type="button" onClick={() => setCheckinDate(c.date)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-white/[0.03]">
-                    <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: meta.color, boxShadow: `0 0 8px ${meta.color}88` }} aria-label={meta.label} />
-                    <span className="w-[4.75rem] shrink-0 text-sm font-medium whitespace-nowrap tabular">{dayLabel(c.date, today)}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm text-ink-muted">{c.plannedTitle}</span>
-                    <span className="shrink-0 text-right text-xs text-ink-muted tabular">
-                      <span className="text-ink">{c.readiness}</span>
-                      {c.hrv ? ` · ${c.hrv} ms` : ''}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {recent.length > 14 && (
-          <Button size="sm" variant="ghost" className="mt-2" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? 'Weniger zeigen' : `Alle ${recent.length} zeigen`}
-          </Button>
-        )}
-      </Card>
+          <Card>
+            <CardHeader
+              title="Letzte Tage"
+              icon={History}
+              subtitle={recent.length > 0 ? `Letzte 14 Check-ins: ${counts.green}× grün · ${counts.yellow}× gelb · ${counts.red}× rot` : undefined}
+            />
+            {recent.length === 0 ? (
+              <p className="py-4 text-center text-sm text-ink-muted">Noch keine Check-ins. Der erste kommt heute!</p>
+            ) : (
+              <ul className="-mx-2">
+                {shown.map((c) => {
+                  const v = evaluate(c, checkins, training);
+                  const meta = LIGHT_META[v.light];
+                  return (
+                    <li key={c.date}>
+                      <button type="button" onClick={() => setCheckinDate(c.date)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left hover:bg-white/[0.03]">
+                        <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: meta.color, boxShadow: `0 0 8px ${meta.color}88` }} aria-label={meta.label} />
+                        <span className="w-[4.75rem] shrink-0 text-sm font-medium whitespace-nowrap tabular">{dayLabel(c.date, today)}</span>
+                        <span className="min-w-0 flex-1 truncate text-sm text-ink-muted">{c.plannedTitle}</span>
+                        <span className="shrink-0 text-right text-xs text-ink-muted tabular">
+                          <span className="text-ink">{c.readiness}</span>
+                          {c.hrv ? ` · ${c.hrv} ms` : ''}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {recent.length > LIST_SHOWN && (
+              <Button size="sm" variant="ghost" className="mt-2" onClick={() => setShowAll((v) => !v)}>
+                {showAll ? 'Weniger zeigen' : `Alle ${recent.length} zeigen`}
+              </Button>
+            )}
+          </Card>
 
-      <Card>
-        <CardHeader
-          title="Wochenplan"
-          icon={CalendarRange}
-          action={
-            <Button size="sm" variant="ghost" icon={Pencil} onClick={() => setPlanOpen(true)}>
-              Bearbeiten
-            </Button>
-          }
-        />
-        <ul className="space-y-1">
-          {training.plan.map((d) => (
-            <li
-              key={d.weekday}
-              className={cn('flex items-center gap-3 rounded-xl px-2 py-1.5 text-sm', d.weekday === getWeekday(today) && 'bg-white/[0.05]')}
-            >
-              <span className="w-6 shrink-0 font-semibold text-ink-muted">{WEEKDAY_SHORT[d.weekday]}</span>
-              <span className="min-w-0 flex-1 truncate">{d.title}</span>
-              <span className={cn('shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium', INTENSITY_STYLE[d.intensity])}>{INTENSITY_LABELS[d.intensity]}</span>
-            </li>
-          ))}
-        </ul>
-      </Card>
-
-      <p className="flex gap-2 px-1 pb-4 text-xs leading-relaxed text-ink-faint">
-        <Info size={14} className="mt-0.5 shrink-0" />
-        <span>
-          Kein Arzt-Ersatz. Die Ampel kommt aus festen Regeln (keine KI): Rot bei Bereitschaft unter 25, Krankheit oder Schmerzen · Gelb bei 25–49, HRV mehr als 10 % unter
-          dem 7-Tage-Ø oder schweren Beinen · sonst Grün. Im Zweifel lieber einen Tag mehr Pause.
-        </span>
-      </p>
+          <p className="flex gap-2 px-1 text-xs leading-relaxed text-ink-faint">
+            <Info size={14} className="mt-0.5 shrink-0" />
+            <span>
+              Kein Arzt-Ersatz. Die Ampel kommt aus festen Regeln (keine KI): Rot bei Bereitschaft unter 25, Krankheit oder Schmerzen · Gelb bei 25–49, HRV-Status nicht ausgeglichen, HRV unter
+              deinem Normalbereich (ohne Bereich: mehr als 10 % unter dem 7-Tage-Ø) oder schweren Beinen · sonst Grün. Im Zweifel lieber einen Tag mehr Pause.
+            </span>
+          </p>
+        </div>
+      </div>
 
       {checkinDate && <CheckinSheet key={checkinDate} date={checkinDate} onClose={() => setCheckinDate(null)} />}
       {planOpen && <PlanSheet onClose={() => setPlanOpen(false)} />}

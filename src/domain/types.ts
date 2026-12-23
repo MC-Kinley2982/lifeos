@@ -209,20 +209,16 @@ export interface UiSettings {
   animatedBackground?: boolean;
   /** Sortierung der To-do-Liste: nach Wichtigkeit (Standard) oder nach Frist. */
   todoSort: 'priority' | 'deadline';
-  /**
-   * Eigene Anordnung der Heute-Seite: Reihenfolge, Breite (Spalten von 6) und optionale Mindesthöhe je Widget.
-   * Was fehlt, ist ausgeblendet. Ohne Angabe gilt die Standard-Anordnung.
-   */
-  todayWidgets?: TodayWidgetPlacement[];
+  /** Anordnung der Heute-Seite; ohne Angabe gilt die Standard-Anordnung. */
+  todayZones?: TodayZones;
 }
 
-/** Ein Widget auf der Heute-Seite. */
-export interface TodayWidgetPlacement {
-  id: string;
-  /** Breite in Spalten (2–6 von 6); daraus ergibt sich auch die Detailstufe. */
-  span: number;
-  /** Mindesthöhe in Pixel (optional, Standard = Höhe des Inhalts). */
-  height?: number;
+/** Anordnung der Heute-Seite: Bausteine je Bereich, in Reihenfolge. */
+export interface TodayZones {
+  left: string[];
+  middle: string[];
+  right: string[];
+  bottom: string[];
 }
 
 // ─── Integrationen ───────────────────────────────────────────
@@ -784,6 +780,10 @@ export interface Vacation {
   endDate: DateKey;
   /** Zustand, der im Zeitraum gilt (z. B. "Urlaub" oder "Ferien"). */
   stateId: ID;
+  /** 'google' = automatisch aus einem Ferien-Eintrag im Google Kalender. */
+  source?: 'google';
+  /** Ausnahmen nur für diesen Zeitraum (Routine/Mahlzeit läuft bzw. pausiert) – vor den Regeln des Zustands. */
+  sourceRules?: Record<SourceKey, boolean>;
 }
 
 export interface SpecialDay {
@@ -921,6 +921,9 @@ export interface TrainingPlanDay {
 export interface TrainingSettings {
   /** Wochenplan, ein Eintrag je Wochentag (0 = Montag). */
   plan: TrainingPlanDay[];
+  /** Persönlicher HRV-Normalbereich in ms (laut Uhr). Ohne Angabe zählt der 7-Tage-Schnitt. */
+  hrvLow?: number;
+  hrvHigh?: number;
   /** Wettkampf, auf den hintrainiert wird (für den Countdown). */
   raceName: string;
   raceDate?: DateKey;
@@ -930,6 +933,9 @@ export interface TrainingSettings {
 
 export type LegsFeeling = 'good' | 'ok' | 'heavy';
 export type TrafficLight = 'green' | 'yellow' | 'red';
+
+/** HRV-Status, wie ihn die Garmin-Uhr anzeigt. */
+export type HrvStatus = 'balanced' | 'unbalanced' | 'low' | 'poor';
 
 /** Täglicher Check-in mit den Werten der Garmin-Uhr. Ein Eintrag pro Tag (id = Datum). */
 export interface TrainingCheckin {
@@ -941,6 +947,7 @@ export interface TrainingCheckin {
   hrv?: number;
   /** 7-Tage-Durchschnitt der HRV in ms (von der Uhr; ohne Angabe aus den letzten Check-ins berechnet). */
   hrvAvg?: number;
+  hrvStatus?: HrvStatus;
   bodyBattery?: number;
   sleepMin?: number;
   sleepScore?: number;

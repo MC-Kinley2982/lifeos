@@ -109,12 +109,11 @@ export function TodosPage() {
         }
       />
 
-      <div className="mx-auto max-w-2xl space-y-4">
-        <TodoQuickAdd today={today} />
+      <div className="space-y-4 lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-5 lg:space-y-0">
+        <div className="space-y-3">
+          <TodoQuickAdd today={today} collapsible />
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-3 px-1">
-            <span className="text-xs font-medium text-ink-muted">Sortieren</span>
+          <div className="flex flex-wrap items-center gap-2">
             <Segmented<'priority' | 'deadline'>
               size="sm"
               value={sort}
@@ -124,54 +123,54 @@ export function TodosPage() {
                 { value: 'deadline', label: 'Frist' },
               ]}
             />
+            <div className="scrollbar-none flex gap-1 overflow-x-auto" role="radiogroup" aria-label="Nach Wichtigkeit filtern">
+              {FILTER_OPTIONS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={filter === o.value}
+                  onClick={() => setFilter(o.value)}
+                  className={cn(
+                    'h-8 shrink-0 rounded-full px-2.5 text-xs font-medium transition-colors',
+                    filter === o.value ? 'bg-violet-500/90 text-white' : 'border border-line bg-surface text-ink-muted hover:text-ink',
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
           </div>
-          <div className="flex gap-1.5 overflow-x-auto px-1 pb-0.5" role="radiogroup" aria-label="Nach Wichtigkeit filtern">
-            {FILTER_OPTIONS.map((o) => (
-              <button
-                key={o.value}
-                type="button"
-                role="radio"
-                aria-checked={filter === o.value}
-                onClick={() => setFilter(o.value)}
-                className={cn(
-                  'h-9 shrink-0 rounded-full px-3.5 text-[13px] font-medium transition-colors',
-                  filter === o.value ? 'bg-violet-500/90 text-white' : 'border border-line bg-surface text-ink-muted hover:text-ink',
-                )}
-              >
-                {o.label}
-              </button>
-            ))}
-          </div>
+
+          <p className="hidden items-start gap-2 px-1 text-xs leading-relaxed text-ink-faint lg:flex">
+            <ListChecks size={14} className="mt-0.5 shrink-0" />
+            <span>
+              To-dos blockieren keine Zeit – nur <Sparkles size={11} className="inline text-violet-300" /> „Planen“ (To-do antippen) tut das.{' '}
+              <a href={hrefFor(PATHS.settings('kurzbefehle'))} className="text-violet-300 hover:underline">
+                Per Siri hinzufügen
+              </a>
+            </span>
+          </p>
         </div>
 
-        {sort === 'priority' ? priorityView() : deadlineView}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 md:items-start">
+          {sort === 'priority' ? priorityView() : deadlineView}
 
-        {done.length > 0 && (
-          <Card className="px-2 py-2 sm:px-3">
-            <button
-              type="button"
-              onClick={() => setShowDone((v) => !v)}
-              className="flex h-10 w-full items-center justify-between px-2 text-xs font-semibold tracking-wide text-ink-muted uppercase"
-              aria-expanded={showDone}
-            >
-              <span>Erledigt ({done.length})</span>
-              <ChevronDown size={16} className={cn('transition-transform', showDone && 'rotate-180')} />
-            </button>
-            {showDone && done.slice(0, 100).map((t) => <TodoRow key={t.id} todo={t} today={today} onOpen={open} />)}
-          </Card>
-        )}
-
-        <p className="flex items-start gap-2 px-2 text-xs leading-relaxed text-ink-faint">
-          <ListChecks size={14} className="mt-0.5 shrink-0" />
-          <span>
-            Ein To-do steht nur auf deiner Liste und blockiert keine Zeit. Mit <Sparkles size={11} className="inline text-violet-300" /> „Planen“ (To-do antippen)
-            sucht LifeOS einen passenden freien Zeitraum. Per Siri hinzufügen:{' '}
-            <a href={hrefFor(PATHS.settings('kurzbefehle'))} className="text-violet-300 hover:underline">
-              Kurzbefehl einrichten
-            </a>
-            .
-          </span>
-        </p>
+          {done.length > 0 && (
+            <Card className="px-2 py-2 sm:px-3">
+              <button
+                type="button"
+                onClick={() => setShowDone((v) => !v)}
+                className="flex h-10 w-full items-center justify-between px-2 text-xs font-semibold tracking-wide text-ink-muted uppercase"
+                aria-expanded={showDone}
+              >
+                <span>Erledigt ({done.length})</span>
+                <ChevronDown size={16} className={cn('transition-transform', showDone && 'rotate-180')} />
+              </button>
+              {showDone && done.slice(0, 100).map((t) => <TodoRow key={t.id} todo={t} today={today} onOpen={open} />)}
+            </Card>
+          )}
+        </div>
       </div>
 
       {openId && <TodoSheet todoId={openId} onClose={() => setOpenId(null)} />}

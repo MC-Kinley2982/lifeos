@@ -36,21 +36,23 @@ export function VocabTodayCard({ today, className }: { today: DateKey; className
           </p>
           {level > 1 && <p className="mt-1 text-xs text-ink-faint">{nothingToDo ? 'Für heute alles gelernt ✓' : `${decks.length} ${decks.length === 1 ? 'Deck' : 'Decks'}`}</p>}
         </a>
-        <a
-          href={hrefFor(`${PATHS.vocab()}/lernen`)}
-          className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-cyan-300 to-teal-300 px-4 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-900/30 transition active:scale-95 hover:brightness-110 ${nothingToDo ? 'opacity-60' : ''}`}
-        >
-          <Sparkles size={15} /> Lernen
-        </a>
+        <div className="flex shrink-0 flex-col items-stretch gap-2">
+          <a
+            href={hrefFor(`${PATHS.vocab()}/lernen`)}
+            className={`inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-br from-cyan-300 to-teal-300 px-4 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-900/30 transition active:scale-95 hover:brightness-110 ${nothingToDo ? 'opacity-60' : ''}`}
+          >
+            <Sparkles size={15} /> Lernen
+          </a>
+          {cards.length > 0 && level > 1 && (
+            <a
+              href={hrefFor(`${PATHS.vocab()}/alle`)}
+              className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-line bg-white/[0.03] px-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
+            >
+              <Shuffle size={14} /> Alle lernen
+            </a>
+          )}
+        </div>
       </div>
-      {cards.length > 0 && level > 1 && (
-        <a
-          href={hrefFor(`${PATHS.vocab()}/alle`)}
-          className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-xl border border-line bg-white/[0.03] px-3 text-sm font-medium text-ink-muted transition-colors hover:border-line-strong hover:text-ink"
-        >
-          <Shuffle size={14} /> Alle lernen
-        </a>
-      )}
       {level === 3 && (
         <ul className="mt-3 space-y-1 border-t border-line pt-3 text-xs text-ink-muted">
           {decks.map((d) => (

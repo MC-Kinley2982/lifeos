@@ -173,6 +173,19 @@ export function todosForDay(todos: Todo[], date: DateKey, today: DateKey, hideCo
     .sort((a, b) => Number(a.completed) - Number(b.completed) || compareOpen(a, b));
 }
 
+/**
+ * Die obersten To-dos für die Kachel: erst die offenen des Tages, dann – nur heute – die nächsten
+ * offenen nach Wichtigkeit und Termin, sonst bereits Erledigtes des Tages.
+ */
+export function topTodos(todos: Todo[], date: DateKey, today: DateKey, limit: number): Todo[] {
+  const ofDay = todosForDay(todos, date, today, false);
+  const open = ofDay.filter((t) => !t.completed);
+  if (open.length >= limit) return open.slice(0, limit);
+  const taken = new Set(ofDay.map((t) => t.id));
+  const next = date === today ? todos.filter((t) => !t.completed && !taken.has(t.id)).sort(compareByLevel) : [];
+  return [...open, ...next, ...ofDay.filter((t) => t.completed)].slice(0, limit);
+}
+
 /** Auswahl "Wann?" beim Anlegen/Bearbeiten. */
 export type TodoWhen = 'today' | 'tomorrow' | 'week' | 'later' | 'date' | 'range';
 

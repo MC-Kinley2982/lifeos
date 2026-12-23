@@ -159,3 +159,46 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Heute-Seite ohne Kästen: Karten werden zu offenen Abschnitten (nur dort – Fenster/Sheets bleiben Karten). */
+.today-open [data-widget-id] .panel {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+}
+.today-open [data-widget-id] .panel::before,
+.today-open [data-widget-id] .panel::after {
+  display: none;
+}
+@media (min-width: 1024px) {
+  .today-open [data-widget-id='now'] h2 {
+    font-size: 3.5rem;
+    line-height: 1.05;
+  }
+}
+
+/* Zustand · Energie · Frei ebenfalls offen, nur durch feine Striche getrennt. */
+.today-open .stat-tile {
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  padding-block: 0;
+}
+.today-open .stat-tile + .stat-tile {
+  border-left: 1px solid var(--color-line) !important;
+}
+
+/* Am Handy knapper, damit die Heute-Seite ohne langes Scrollen passt. */
+@media (max-width: 1023px) {
+  .today-open .now-ring {
+    display: none;
+  }
+  .today-open .training-advice {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}

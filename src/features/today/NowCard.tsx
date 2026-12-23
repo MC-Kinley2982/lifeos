@@ -10,7 +10,7 @@ function MinuteRing({ fraction, minutes, color }: { fraction: number; minutes: n
   const c = 2 * Math.PI * r;
   const f = Math.min(1, Math.max(0, fraction));
   return (
-    <div className="relative h-28 w-28 shrink-0 sm:h-36 sm:w-36">
+    <div className="now-ring relative h-28 w-28 shrink-0 sm:h-36 sm:w-36">
       <svg viewBox="0 0 120 120" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle cx="60" cy="60" r={r} fill="none" stroke="rgb(94 200 255 / 0.12)" strokeWidth="9" />
         <circle cx="60" cy="60" r={r} fill="none" stroke={color} strokeWidth="9" strokeLinecap="round" strokeDasharray={`${c * f} ${c}`} style={{ transition: 'stroke-dasharray 0.6s ease' }} />

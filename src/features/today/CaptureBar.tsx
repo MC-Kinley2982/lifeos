@@ -20,9 +20,9 @@ export function focusCapture(): boolean {
 /**
  * Schnelleingabe unten: einfach lostippen („Referat bis Freitag wichtig“) – der Parser erkennt Tag,
  * Uhrzeit, Dauer, Wichtigkeit und Wiederholung. Ohne Datumsangabe landet das To-do auf dem angezeigten Tag.
- * Am Handy sitzt die Zeile über der unteren Tab-Leiste.
+ * Am Handy sitzt die Zeile über der unteren Tab-Leiste, am Rechner unten in der linken Spalte.
  */
-export function CaptureBar({ date, today }: { date: DateKey; today: DateKey }) {
+export function CaptureBar({ date, today, inline = false }: { date: DateKey; today: DateKey; inline?: boolean }) {
   const addTodo = useAppStore((s) => s.addTodo);
   const weekStartsOn = useAppStore((s) => s.settings.ui.weekStartsOn);
   const [title, setTitle] = useState('');
@@ -37,7 +37,7 @@ export function CaptureBar({ date, today }: { date: DateKey; today: DateKey }) {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 px-3 lg:bottom-5">
+    <div className={inline ? 'mt-auto hidden lg:block' : 'pointer-events-none fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 px-3 lg:hidden'}>
       <form
         className="panel pointer-events-auto mx-auto max-w-2xl rounded-[28px] border border-line-strong bg-surface-2/90 pl-4 shadow-xl shadow-black/40 backdrop-blur-xl"
         onSubmit={(e) => {
@@ -48,10 +48,10 @@ export function CaptureBar({ date, today }: { date: DateKey; today: DateKey }) {
         <div className="flex items-center gap-3">
           <span className="h-2 w-2 shrink-0 rounded-full bg-accent-soft shadow-[0_0_10px_var(--color-accent-soft)]" />
           <input
-            id={CAPTURE_INPUT_ID}
+            id={inline ? undefined : CAPTURE_INPUT_ID}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Schreib einfach los … „Referat bis Freitag wichtig“"
+            placeholder={inline ? 'Schreib los …' : 'Schreib einfach los … „Referat bis Freitag wichtig“'}
             aria-label="Neues To-do schnell eintragen"
             enterKeyHint="done"
             autoComplete="off"

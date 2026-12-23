@@ -1,3 +1,4 @@
+import { isHolidayEvent, mergeHolidays } from '../services/calendar/holidays';
 import { CATEGORY_IDS, createDefaultSettings, defaultSchoolSettings, defaultTrainingSettings, STATE_IDS } from '../domain/defaults';
 import type { Exam, Homework, Routine, SchoolSettings, Settings, Todo, TrainingCheckin, TrainingSettings } from '../domain/types';
 import { isFocusDay } from '../services/focus/days';
@@ -157,14 +158,17 @@ export function normalizeData(raw: Partial<AppData> | undefined): AppData {
       : d.dayStates,
     categories: Array.isArray(s.categories) && s.categories.length ? s.categories : d.categories,
   };
+  // Früher als Termine übernommene Ferien-Einträge in Ferien-Zeiträume umwandeln.
+  const events = arr<AppData['events'][number]>(raw.events);
+  const vacations = mergeHolidays(arr<AppData['vacations'][number]>(raw.vacations), events, settings.dayStates);
   return {
     settings,
     routines,
-    events: arr(raw.events),
+    events: events.filter((e) => !isHolidayEvent(e)),
     tasks: arr(raw.tasks),
     goals: arr<AppData['goals'][number]>(raw.goals).map((g) => ({ ...g, log: g.log ?? [] })),
     dailyStates: raw.dailyStates && typeof raw.dailyStates === 'object' ? raw.dailyStates : {},
-    vacations: arr(raw.vacations),
+    vacations,
     specialDays: arr(raw.specialDays),
     subjects: arr(raw.subjects),
     timetable: arr(raw.timetable),

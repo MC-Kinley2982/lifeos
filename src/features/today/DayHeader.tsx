@@ -19,19 +19,19 @@ interface DayHeaderProps {
   onOpenEnergy: () => void;
 }
 
-export function DayHeader({ date, today }: Pick<DayHeaderProps, 'date' | 'today'>) {
+export function DayHeader({ date, today, note, actions }: Pick<DayHeaderProps, 'date' | 'today'> & { note?: ReactNode; actions?: ReactNode }) {
   const isToday = date === today;
   const goTo = (d: DateKey) => navigate(d === today ? PATHS.today : PATHS.day(d));
 
   return (
-    <header className="mb-4">
+    <header className="mb-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="eyebrow">{isToday ? 'Heute' : date < today ? 'Rückblick' : 'Vorschau'}</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">{WEEKDAY_LONG[getWeekday(date)]}</h1>
-          <p className="mt-0.5 text-sm text-ink-muted tabular">{formatDateLong(date)}</p>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight">{WEEKDAY_LONG[getWeekday(date)]}</h1>
         </div>
         <div className="flex items-center gap-1 pt-1">
+          {actions}
           <IconButton icon={ChevronLeft} label="Vorheriger Tag" variant="secondary" size="sm" onClick={() => goTo(addDays(date, -1))} />
           {!isToday && (
             <button type="button" onClick={() => goTo(today)} className="h-8 rounded-xl border border-line bg-surface-3 px-3 text-xs font-medium hover:bg-white/10">
@@ -41,7 +41,10 @@ export function DayHeader({ date, today }: Pick<DayHeaderProps, 'date' | 'today'
           <IconButton icon={ChevronRight} label="Nächster Tag" variant="secondary" size="sm" onClick={() => goTo(addDays(date, 1))} />
         </div>
       </div>
-
+      <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <span className="text-ink-muted tabular">{formatDateLong(date)}</span>
+        {note}
+      </div>
     </header>
   );
 }
@@ -98,7 +101,7 @@ function StatTile({ label, value, sub, onClick, style }: { label: string; value:
       onClick={onClick}
       style={style}
       className={cn(
-        'min-w-0 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left sm:px-4 sm:py-3',
+        'stat-tile min-w-0 rounded-2xl border border-line bg-surface px-3 py-2.5 text-left sm:px-4 sm:py-3',
         onClick && 'transition-colors hover:border-line-strong active:scale-[0.98]',
       )}
     >

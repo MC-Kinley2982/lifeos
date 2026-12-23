@@ -84,6 +84,7 @@ async function runSync(): Promise<void> {
   const fresh = useAppStore.getState();
   if (settings.importEvents) fresh.replaceGoogleEvents(settings.calendarId, result.imported, result.range);
   else fresh.replaceGoogleEvents(null, []);
+  if (settings.importEvents) fresh.importHolidays(result.holidays, result.holidayRange);
   fresh.setTodoCalendarEventIds(result.todoEventIds);
   lastFingerprint = syncFingerprint(pickData(useAppStore.getState()), now, timeZone());
   lastSyncAt = Date.now();

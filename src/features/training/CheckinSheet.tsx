@@ -1,8 +1,8 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { CalendarSync, Pencil, Thermometer, Zap } from 'lucide-react';
 import { formatDateLong, getWeekday, WEEKDAY_SHORT } from '../../domain/time';
-import type { DateKey, LegsFeeling, TrainingIntensity, TrainingKind } from '../../domain/types';
-import { evaluate, formatSleep, hrvBaseline, INTENSITY_LABELS, LIGHT_META, parseSleep, plannedFor, type CheckinValues } from '../../services/training/rules';
+import type { DateKey, HrvStatus, LegsFeeling, TrainingIntensity, TrainingKind } from '../../domain/types';
+import { evaluate, formatSleep, HRV_STATUS_LABELS, hrvBaseline, INTENSITY_LABELS, LIGHT_META, parseSleep, plannedFor, type CheckinValues } from '../../services/training/rules';
 import { useAppStore } from '../../store/useAppStore';
 import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
@@ -91,6 +91,7 @@ export function CheckinSheet({ date, onClose }: { date: DateKey; onClose: () => 
   const [readiness, setReadiness] = useState(str(existing?.readiness));
   const [hrv, setHrv] = useState(str(existing?.hrv));
   const [hrvAvg, setHrvAvg] = useState(str(existing?.hrvAvg));
+  const [hrvStatus, setHrvStatus] = useState<HrvStatus | undefined>(existing?.hrvStatus);
   const [bodyBattery, setBodyBattery] = useState(str(existing?.bodyBattery));
   const [sleep, setSleep] = useState(formatSleep(existing?.sleepMin));
   const [sleepScore, setSleepScore] = useState(str(existing?.sleepScore));
@@ -116,6 +117,7 @@ export function CheckinSheet({ date, onClose }: { date: DateKey; onClose: () => 
           readiness: Math.min(100, Number(readiness)),
           hrv: num(hrv),
           hrvAvg: num(hrvAvg),
+          hrvStatus,
           bodyBattery: num(bodyBattery),
           sleepMin,
           sleepScore: num(sleepScore),
@@ -127,7 +129,7 @@ export function CheckinSheet({ date, onClose }: { date: DateKey; onClose: () => 
           plannedKind: kind,
           note: note.trim() || undefined,
         };
-  const verdict = values ? evaluate(values, others) : null;
+  const verdict = values ? evaluate(values, others, settings) : null;
   const meta = verdict ? LIGHT_META[verdict.light] : null;
 
   const submit = () => {
@@ -183,6 +185,26 @@ export function CheckinSheet({ date, onClose }: { date: DateKey; onClose: () => 
             />
           </Field>
           <NumField label="Sleep Score" value={sleepScore} onChange={setSleepScore} placeholder="0–100" max={100} />
+        </div>
+
+        <div>
+          <span className="mb-1.5 block text-xs font-medium text-ink-muted">HRV-Status laut Uhr (optional)</span>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {(Object.keys(HRV_STATUS_LABELS) as HrvStatus[]).map((s) => (
+              <button
+                key={s}
+                type="button"
+                aria-pressed={hrvStatus === s}
+                onClick={() => setHrvStatus((v) => (v === s ? undefined : s))}
+                className={cn(
+                  'h-9 rounded-xl border text-sm transition-colors',
+                  hrvStatus === s ? 'border-violet-400/60 bg-violet-500/20 font-medium text-ink' : 'border-line bg-surface text-ink-muted hover:text-ink',
+                )}
+              >
+                {HRV_STATUS_LABELS[s]}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div>
