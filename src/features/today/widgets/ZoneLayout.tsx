@@ -34,7 +34,7 @@ export function ZoneLayout({ zones, edit, onChange, render, sideFooter }: Props)
   const collapsed = !more && !edit;
 
   return (
-    <div className="today-open flex flex-col gap-6 lg:grid lg:grid-cols-[15rem_minmax(0,1fr)_20rem] lg:items-start lg:gap-x-8 lg:gap-y-5">
+    <div className="today-open flex flex-col gap-6 lg:grid lg:flex-1 lg:grid-cols-[minmax(15rem,1fr)_minmax(0,2.4fr)_minmax(20rem,1.3fr)] lg:grid-rows-[1fr_auto] lg:items-start lg:gap-x-8 lg:gap-y-5">
       {ZONE_IDS.map((zone) => (
         <div key={zone} className={cn('flex min-w-0 flex-col gap-5', ZONE_CLASS[zone], zone !== 'bottom' ? DIVIDERS : 'max-lg:[&>:not(:empty)~:not(:empty)]:border-t max-lg:[&>:not(:empty)~:not(:empty)]:border-line max-lg:[&>:not(:empty)~:not(:empty)]:pt-5', 'lg:self-stretch', collapsed && (zone === 'left' || zone === 'bottom') && 'max-lg:hidden')}>
           {zones[zone].map((id, i) => {

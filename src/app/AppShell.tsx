@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { SyncIndicator } from '../features/cloud/SyncIndicator';
 import { useNow } from '../store/hooks';
@@ -6,6 +6,7 @@ import { useCloud } from '../store/cloud';
 import { useAppStore } from '../store/useAppStore';
 import { BackgroundCanvas } from '../ui/BackgroundCanvas';
 import { cn } from '../ui/cn';
+import { useScreenFit } from '../ui/screenFit';
 import { isActive, MOBILE_NAV, TOP_MORE_ITEMS, TOP_NAV } from './navigation';
 import { hrefFor, PATHS, type RouteName } from './router';
 
@@ -75,13 +76,15 @@ export function AppShell({ route, children }: { route: RouteName; children: Reac
   const cloudOn = useCloud((s) => s.mode !== 'off');
   const now = useNow();
   const animated = useAppStore((s) => s.settings.ui.animatedBackground !== false);
+  // Nur die Heute-Seite wächst mit dem Bildschirm (siehe ui/screenFit) – alle anderen Seiten bleiben, wie sie sind.
+  const fit = useScreenFit(route === 'today' || route === 'day');
 
   return (
     <div className="relative min-h-dvh">
       {animated && <BackgroundCanvas />}
       {/* Oberes Pillen-Menü (Desktop) */}
       <header className="sticky top-0 z-40 hidden border-b border-line bg-bg/70 backdrop-blur-xl lg:block">
-        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-10">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-6 px-10" style={fit ? { maxWidth: 1600 * fit.zoom, paddingInline: 40 * fit.zoom } : undefined}>
           <a href={hrefFor(PATHS.today)} className="flex items-center gap-2.5">
             <Logo className="h-7 w-7" />
             <span className="text-[17px] font-bold tracking-tight">LifeOS</span>
@@ -141,7 +144,12 @@ export function AppShell({ route, children }: { route: RouteName; children: Reac
             <SyncIndicator />
           </div>
         )}
-        <div className="mx-auto w-full max-w-7xl px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-8 lg:pb-16">{children}</div>
+        <div
+          className={cn('mx-auto w-full px-4 pt-6 pb-32 sm:px-6 lg:px-10 lg:pt-8 lg:pb-16', fit ? 'max-w-[100rem]' : 'max-w-7xl')}
+          style={fit ? ({ zoom: fit.zoom, '--fit-height': `${fit.height}px` } as CSSProperties) : undefined}
+        >
+          {children}
+        </div>
       </main>
 
       {/* Mobile Bottom-Navigation */}

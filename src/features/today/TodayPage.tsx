@@ -73,7 +73,7 @@ export function TodayPage({ dateParam }: { dateParam?: string }) {
   const shownFree = date < today ? 0 : freeMin;
 
   return (
-    <div className="animate-fade-in lg:-mt-3 lg:-mb-12">
+    <div className="animate-fade-in lg:-mt-3 lg:-mb-12 lg:flex lg:min-h-[calc(var(--fit-height,0px)-36px)] lg:flex-col">
       <DayHeader
         date={date}
         today={today}
