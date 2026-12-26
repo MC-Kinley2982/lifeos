@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { SyncIndicator } from '../features/cloud/SyncIndicator';
 import { useNow } from '../store/hooks';
@@ -11,17 +11,25 @@ import { isActive, MOBILE_NAV, TOP_MORE_ITEMS, TOP_NAV } from './navigation';
 import { hrefFor, PATHS, type RouteName } from './router';
 
 export function Logo({ className }: { className?: string }) {
+  // Eigene IDs je Exemplar: Das Logo steht mehrfach auf der Seite, teils in ausgeblendeten Leisten.
+  const id = useId();
   return (
-    <svg viewBox="0 0 512 512" className={className} aria-hidden="true">
+    <svg viewBox="72 85 368 368" className={className} aria-hidden="true">
       <defs>
-        <linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#5ee7ff" />
-          <stop offset="1" stopColor="#2dd4bf" />
+        <linearGradient id={`${id}sun`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffd27a" />
+          <stop offset="0.55" stopColor="#ff7ab6" />
+          <stop offset="1" stopColor="#8b5cf6" />
+        </linearGradient>
+        <linearGradient id={`${id}sea`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#2dd4bf" />
+          <stop offset="1" stopColor="#5ee7ff" />
         </linearGradient>
       </defs>
-      <circle cx="256" cy="256" r="150" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="56" />
-      <path d="M256 106 A150 150 0 1 1 120 320" fill="none" stroke="url(#lg)" strokeWidth="56" strokeLinecap="round" />
-      <circle cx="256" cy="256" r="52" fill="url(#lg)" />
+      <path d="M118 266 A138 138 0 0 1 394 266 Z" fill={`url(#${id}sun)`} />
+      <rect x="72" y="282" width="368" height="32" rx="16" fill={`url(#${id}sea)`} />
+      <rect x="128" y="336" width="256" height="30" rx="15" fill={`url(#${id}sea)`} opacity="0.75" />
+      <rect x="190" y="388" width="132" height="28" rx="14" fill={`url(#${id}sea)`} opacity="0.5" />
     </svg>
   );
 }

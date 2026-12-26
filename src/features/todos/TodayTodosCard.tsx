@@ -73,7 +73,7 @@ export function TodayTodosCard({ date, today, className }: { date: DateKey; toda
         <div className="min-w-0">
           <p className="eyebrow">To-dos</p>
           <p className="mt-1 text-xs text-ink-muted">
-            {open ? `${open} offen${date === today ? ' für heute' : ''}` : done ? 'Alles erledigt' : date === today ? 'Heute nichts – als Nächstes:' : 'Nichts für diesen Tag'}
+            {open ? `${open} offen${date === today ? ' für heute' : ''}` : done ? 'Alles erledigt' : date === today ? (shown.length ? 'Heute nichts – als Nächstes:' : 'Heute nichts offen') : 'Nichts für diesen Tag'}
           </p>
         </div>
         <a href={hrefFor(PATHS.todos)} className="shrink-0 text-xs text-accent-soft hover:underline">
